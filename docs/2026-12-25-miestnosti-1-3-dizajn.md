@@ -211,7 +211,7 @@ Hodnoty záťaže a kondenzátorov návody neuvádzajú, sú zvolené pre hru.
 
 ## 9. Testy pri tabuli
 
-Aspoň 15 otázok na miestnosť. Približne tretina výpočet s náhodnými číslami, tretina čítanie schémy alebo grafu, tretina porozumenie. Po odpovedi nasleduje vysvetlenie, pri nesprávnej aj prečo je zvolená možnosť lákavá. Otázky sú vlastné; podklady slúžia ako zdroj tém. Opravené verzie miest, kde sú v podkladoch chyby, sú v `docs/chyby-v-podkladoch.md` a potvrdí ich autor.
+Aspoň 15 otázok na miestnosť. Približne tretina výpočet s náhodnými číslami, tretina čítanie schémy alebo grafu, tretina porozumenie. Po odpovedi nasleduje vysvetlenie, pri nesprávnej aj prečo je zvolená možnosť lákavá. Otázky sú vlastné; podklady slúžia ako zdroj tém. Opravené verzie miest, kde sú v podkladoch chyby, sú v `docs/chyby-v-podkladoch.md`, autor ich schválil 25. 12. 2026.
 
 ## 10. Simulácia a presnosť
 

@@ -2,6 +2,7 @@
 const $ = i => document.getElementById(i);
 const PRUZKY = ['#1b1b1b', '#7a4a23', '#c8322b', '#e07b1a', '#e8c51f', '#2f7d4f', '#22548f', '#7b3fa0', '#8a8a8a', '#f4f4f4'];
 const SOND = { r: { f: '#c8322b', z: '+', x: 520, n: 'Červený hrot multimetra' }, b: { f: '#1b2130', z: 'COM', x: 575, n: 'Čierny hrot multimetra' }, 1: { f: '#b98a00', z: '1', x: 400, n: 'Kanál 1 osciloskopu' }, 2: { f: '#1f7f95', z: '2', x: 455, n: 'Kanál 2 osciloskopu' } };
+const PRISTROJE = /^(meranie|meter|zapis)$/; // záložky, ktoré sú aj na počítači
 const Stol = {
   L: null, nastroj: null, prva: null, poz: {}, tah: null, kz: null, zaznam: 0,
   otvor(id, znovu) {
@@ -11,11 +12,25 @@ const Stol = {
     const m = u.hlbka || u.lab || parseInt(id), zoz = u.hlbka ? MIESTNOSTI[m].hlbka : u.lab ? MIESTNOSTI[m].lab : MIESTNOSTI[m].zaklad;
     $('nadpis').textContent = u.nazov; $('miesto').textContent = u.navod ? 'Tutoriál' : (u.hlbka ? 'Výskumný kút, miestnosť ' : u.lab ? 'Laboratórne cvičenie, miestnosť ' : 'Pracovný stôl, miestnosť ') + m;
     $('karty').replaceChildren(...zoz.map(z => { const b = tlac((u.hlbka || u.lab ? ULOHY[z].nazov : z) + (Hra.znak(z) ? ' ' + Hra.znak(z) : ''), () => this.otvor(z)); b.setAttribute('aria-current', z == id); b.title = ULOHY[z].nazov; return b; }));
-    $('pole').hidden = !!u.scena; $('scena').hidden = !u.scena; $('pristroj').hidden = !!u.scena || u.zdroj.typ == 'ac'; $('ucivo').hidden = !u.ucivo; $('osc').hidden = $('oscobr').hidden = !u.osc; $('stol').classList.toggle('sosc', !!u.osc); $('scena').innerHTML = '';
+    $('scena').hidden = !u.scena; for (const i of ['diely', 'zdroj', 'nastroje', 'miestopanela']) $(i).hidden = !!u.scena; document.querySelector('.posuv').hidden = !!u.scena; $('pristroj').hidden = !!u.scena || u.zdroj.typ == 'ac'; $('ucivo').hidden = !u.ucivo; $('osc').hidden = $('oscobr').hidden = !u.osc; $('stol').classList.toggle('sosc', !!u.osc); $('stol').classList.toggle('jescena', !!u.scena); $('scena').innerHTML = ''; this.zalozky();
     // vlastný prvok: keď zmizne, skončí sa aj animácia scény
     if (u.scena) SCENY[u.scena]($('scena').appendChild(document.createElement('div')), this.L, () => this.stav()); else this.postavPanely();
-    this.uvodna = false; $('hlaska').classList.remove('je'); this.prekresli(); this.uvodna = true; scrollTo(0, 0); $('lab').scrollTop = 0;
-    if (u.predpoved && !znovu) this.predpoved(u); else $('nadpis').focus();
+    this.uvodna = false; $('hlaska').classList.remove('je'); this.prekresli(); this.uvodna = true; this.zmesti(); $('nadpis').focus();
+    Sprievod.pre(u, () => { if (u.predpoved && !znovu) this.predpoved(u); });
+  },
+  // ---------- všetko na jednu obrazovku ----------
+  uzka() { return matchMedia('(max-width: 900px)').matches; },
+  // Na počítači sa prepína len prístroj a zápis, na telefóne všetky časti stola
+  zalozky() {
+    const u = this.L.u, zapis = u.vach || u.volby || u.protokol || /riadky|tabHtml/.test(u.panel || ''), vs = u.scena ? [['uloha', 'Úloha'], ['scena', 'Pokus']] : [['uloha', 'Úloha'], ['diely', 'Diely'], ['zdroj', 'Zdroj'], ...(u.osc ? [['meranie', 'Osciloskop']] : []), ...(u.zdroj.typ == 'ac' ? [] : [['meter', 'Multimeter']]), ...(zapis ? [['zapis', u.protokol ? 'Protokol' : 'Zápis']] : [])];
+    /riadky|tabHtml/.test(u.panel || '') ? $('zapis').prepend($('panel')) : $('miestopanela').append($('panel')); // tabuľka rastie, patrí do zápisu
+    $('zalozky').replaceChildren(...vs.map(([k, t]) => { const b = tlac(t, () => this.karta(k)); b.dataset.z = k; if (!PRISTROJE.test(k)) b.className = 'lenuzka'; return b; })); $('stol').classList.toggle('jedna', vs.filter(v => PRISTROJE.test(v[0])).length < 2); $('stol').classList.toggle('jezapis', !!zapis); this.karta(u.scena || this.uzka() ? 'uloha' : this.hlavna());
+  },
+  hlavna() { return this.L.u.osc ? 'meranie' : 'meter'; },
+  karta(k) { $('stol').dataset.ukaz = k; $('zalozky').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.z == k)); this.zmesti(); },
+  // Čo sa nezmestí ani po rozložení, to sa zmenší. Pod 60 % už by sa text nedal čítať, vtedy ostane posúvanie.
+  zmesti() {
+    if (!this.L) return; for (const o of [$('scena'), $('diely'), $('praca'), document.querySelector('aside'), $('uloha'), $('meranie'), $('meter'), $('zapis')]) { let z = 1; const deti = [...o.children]; if (!o.clientHeight) continue; const daj = () => deti.forEach(d => d.style.zoom = z == 1 ? '' : z); daj(); while (o.scrollHeight > o.clientHeight && z > .6) { z = +(z - .04).toFixed(2); daj(); } }
   },
   zavri() { $('lab').hidden = true; $('scena').innerHTML = ''; this.L = null; document.body.classList.remove('pri-stole'); Hra.spatDoBudovy(); },
   predpoved(u) {
@@ -23,7 +38,7 @@ const Stol = {
   },
   postavPanely() {
     const L = this.L, u = L.u, z = u.zdroj, zas = $('zasobnik');
-    const e24 = [1, 1.1, 1.2, 1.3, 1.5, 1.6, 1.8, 2, 2.2, 2.4, 2.7, 3, 3.3, 3.6, 3.9, 4.3, 4.7, 5.1, 5.6, 6.2, 6.8, 7.5, 8.2, 9.1], nast = (k, t, trieda) => { const b = tlac('', () => { this.nastroj = k; this.prva = null; this.prekresli(); }); b.dataset.n = k; b.innerHTML = t; if (trieda) b.className = trieda; return b; };
+    const e24 = [1, 1.1, 1.2, 1.3, 1.5, 1.6, 1.8, 2, 2.2, 2.4, 2.7, 3, 3.3, 3.6, 3.9, 4.3, 4.7, 5.1, 5.6, 6.2, 6.8, 7.5, 8.2, 9.1], nast = (k, t, trieda) => { const b = tlac('', () => { this.nastroj = k; this.prva = null; if (u.osc && SOND[k]) this.karta(k > '2' ? 'meter' : 'meranie'); this.prekresli(); }); b.dataset.n = k; b.innerHTML = t; if (trieda) b.className = trieda; return b; };
     zas.replaceChildren(...u.zasobnik.map(q => { const k = q.k || q;
       if (k == 'E24') { const l = document.createElement('label'), sel = document.createElement('select'); l.className = 'e24'; l.textContent = 'Rezistor z radu E24 '; for (const m of [100, 1e3, 1e4]) for (const v of e24) { const h = Math.round(v * m); sel.add(new Option(ohm(h).replace(',0', ''), 'R' + h, false, h == 1000)); } sel.onchange = sel.onfocus = () => { this.nastroj = sel.value; this.prva = null; this.prekresli(); }; l.append(sel); return l; }
       return nast(k, `${this.ikona(k)}<span>${OBR_SUB(L.def(k).nazov)}</span>`, 'diel'); }));
@@ -46,7 +61,7 @@ const Stol = {
   },
   postavOsc() {
     const L = this.L, o = L.osc, zd = L.u.zdroj, okno = zd.typ == 'gen' ? zd.cas(L).okno : 0, casy = okno ? [1, 2, 5, 4].flatMap(m => [-9, -8, -7, -6, -5, -4, -3, -2, -1].map(e => +(m * 10 ** e).toPrecision(1))).filter(c => c * 10 <= okno * 1.01 && c * 60 >= okno).sort((a, b) => a - b) : zd.typ == 'skok' && zd.T > 1 ? [.1, .2, .4] : [2e-5, 5e-5, 1e-4, 2e-4, 5e-4, 1e-3, 2e-3, 4e-3], vyb = (t, k, hod, f) => `<label>${t} <select data-o="${k}">${hod.map(h => `<option value="${h}"${h == o[k] ? ' selected' : ''}>${f(h)}</option>`).join('')}</select></label>`, cas = t => t < 1e-6 ? cis(t * 1e9, 0) + ' ns' : t < 1e-3 ? cis(t * 1e6, 0) + ' µs' : t < 1 && t < .1 ? cis(t * 1e3, t < .01 && (t * 1e3) % 1 ? 1 : 0) + ' ms' : cis(t, 1) + ' s';
-    $('oscovl').innerHTML = [0, 1].map(i => `<label>Kanál ${i + 1} na dielik <select data-zv="${i}">${[.001, .002, .005, .01, .02, .05, .1, .2, .5, 1, 2, 5].map(h => `<option value="${h}"${h == o.zv[i] ? ' selected' : ''}>${h < .1 ? h * 1e3 + ' mV' : cis(h, h < 1 ? 1 : 0) + ' V'}</option>`).join('')}</select></label>`).join('') + (L.u.autoCas ? '' : vyb('Čas na dielik', 'cas', casy, cas)) + vyb('Posun nuly', 'posun', [-4, -3, -2, -1, 0, 1, 2, 3], h => cis(h, 0) + ' d') + `<button type="button" id="vazba" aria-pressed="false">Väzba AC</button>` + ['A', 'B'].map((n, i) => `<label class="siroke">Kurzor ${n}<input type="range" data-kur="${i}" min="0" max="1" step="0.001" value="${L.kur[i]}"></label>`).join('');
+    $('oscovl').innerHTML = [0, 1].map(i => `<label>Kanál ${i + 1} <select data-zv="${i}">${[.001, .002, .005, .01, .02, .05, .1, .2, .5, 1, 2, 5].map(h => `<option value="${h}"${h == o.zv[i] ? ' selected' : ''}>${h < .1 ? h * 1e3 + ' mV' : cis(h, h < 1 ? 1 : 0) + ' V'}/d</option>`).join('')}</select></label>`).join('') + (L.u.autoCas ? '' : vyb('Čas', 'cas', casy, t => cas(t) + '/d')) + vyb('Posun', 'posun', [-4, -3, -2, -1, 0, 1, 2, 3], h => cis(h, 0) + ' d') + `<button type="button" id="vazba" aria-pressed="false">Väzba AC</button>` + ['A', 'B'].map((n, i) => `<label class="siroke">Kurzor ${n}<input type="range" data-kur="${i}" min="0" max="1" step="0.001" value="${L.kur[i]}"></label>`).join('');
     $('oscovl').querySelectorAll('[data-zv]').forEach(s => s.onchange = () => { o.zv[s.dataset.zv] = +s.value; this.prekresli(); });
     $('oscovl').querySelectorAll('[data-o]').forEach(s => s.onchange = () => { o[s.dataset.o] = +s.value; L.prepocitaj(L.u.zdroj.typ != 'ac'); this.prekresli(); });
     $('vazba').onclick = () => { o.ac = !o.ac; if (o.ac) { o.posun = 0; $('oscovl').querySelector('[data-o=posun]').value = 0; } this.prekresli(); };
@@ -63,7 +78,7 @@ const Stol = {
     dialog({ nadpis: u.nazov + ': hotovo', tvar: 'hura', html: (u.hlbka || u.lab ? '' : `<p class="hv" aria-label="${H} z 3 hviezd">${hviezdy(H)}</p><p class="male">${H == 3 ? 'Bez poškodenia a bez nápovedy.' : [L.znicene ? 'Druhú hviezdu dostaneš bez zničenej súčiastky a omylu.' : '', L.napoveda ? 'Tretiu dostaneš bez nápovedy.' : ''].join(' ')}</p>`) + `<p>${L.sprava}</p><h3>Čo si z toho odnesieš</h3><p>${u.zaver}</p>${u.zaverSvg ? u.zaverSvg() : ''}${L.odhad ? `<p><b>Tvoj odhad:</b> ${OBR_SUB(L.odhad)}. ${L.odhad == u.predpoved[1][u.predpoved[2]] ? 'Vyšiel.' : `V skutočnosti: ${OBR_SUB(u.predpoved[1][u.predpoved[2]])}.`}</p>` : ''}${dalsia ? '' : `<p><b>${Hra.odmena(m, u)}</b></p>`}`, akcie: [...(dalsia ? [{ t: 'Ďalšia: ' + ULOHY[dalsia].nazov, fn: () => this.otvor(dalsia), hlavna: 1 }] : []), { t: 'Späť do budovy', fn: () => this.zavri(), hlavna: !dalsia }, { t: 'Ostať pri stole', fn: () => {} }], zavri: false });
   },
   prekresli() {
-    const L = this.L; if (!L) return; this.stav(); Navod.stol(); if (L.u.scena) return;
+    const L = this.L; if (!L) return; this.stav(); Navod.stol(); if (L.u.scena) return this.zmesti();
     this.kresliPole(); $('lcd').textContent = L.displej(); $('poistka').hidden = L.poistka;
     for (const [i, m] of [['mV', 'V'], ['mA', 'mA'], ['m10', 'A']]) $(i).setAttribute('aria-pressed', L.rezim == m);
     $('vypinac').setAttribute('aria-pressed', L.on); $('vypinac').textContent = L.on ? 'Zdroj zapnutý' : 'Zapnúť zdroj';
@@ -75,6 +90,7 @@ const Stol = {
     if ($('naramok')) { $('naramok').setAttribute('aria-pressed', Lavica.naramok); $('naramok').textContent = Lavica.naramok ? 'Náramok nasadený' : 'Nasadiť uzemňovací náramok'; }
     $('panel').hidden = !L.u.panel; if (L.u.panel) $('panel').innerHTML = L.u.panel(L);
     const s = L.st.stlpce; $('stlpce').hidden = !L.u.stlpce; if (L.u.stlpce) $('stlpce').innerHTML = [['Signál 200 Hz', s?.[0], .9, 1], ['Pískanie 20 kHz', s?.[1], .1, 0]].map(([t, v, h, viac]) => `<div><span>${t}: <b>${v == null ? '–' : cis(v * 100, 0) + ' %'}</b> (${viac ? 'aspoň 90' : 'najviac 10'} %)</span><div class="stl"><i style="width:${(v || 0) * 100}%"></i><u style="left:${h * 100}%"></u></div></div>`).join('');
+    if (!this.tah) this.zmesti();
   },
   // ---------- nepájivé pole ----------
   ikona(k) { const d = this.L.def(k); if (d.piny) return `<svg viewBox="-34 -16 68 32" aria-hidden="true">${/oz|cip/.test(d.druh) ? '<path d="M-18 -14v28M-6 -14v28M6 -14v28M18 -14v28" stroke="#8b9099" stroke-width="4"/><rect x="-27" y="-9" width="54" height="18" rx="2" fill="#1b1b1b"/>' : `<path d="M-12 0v16M0 0v16M12 0v16" stroke="#8b9099" stroke-width="4"/><path d="M-20 4V-6Q0 -22 20 -6V4z" fill="${{ fet: '#2c4a38', tyristor: '#6b3a2a' }[d.druh] || '#1b1b1b'}" stroke="#10141d" stroke-width="2"/>`}</svg>`; return `<svg viewBox="-34 -16 68 32" aria-hidden="true"><path d="M-34 0H34" stroke="#7d828c" stroke-width="4"/>${this.telo(d, k, true)}</svg>`; },
@@ -189,7 +205,7 @@ const tlac = (t, fn, trieda) => { const b = document.createElement('button'); b.
   $('znova').onclick = () => S.otvor(S.id, true);
   for (const [i, m] of [['mV', 'V'], ['mA', 'mA'], ['m10', 'A']]) $(i).onclick = () => { S.L.nastavRezim(m); S.prekresli(); };
   $('poistka').onclick = () => { S.L.rezim = 'V'; S.L.vymenPoistku(); S.L.povedz('Nová poistka je na mieste. Prístroj som prepol na meranie napätia.', 'pohov'); S.prekresli(); };
-  $('odist').onclick = () => S.zavri();
+  $('odist').onclick = () => S.zavri(); $('ovladanie').onclick = () => Sprievod.pre(S.L.u, null, true); addEventListener('resize', () => { if (!S.L) return; if (!S.L.u.scena && !S.uzka() && !PRISTROJE.test($('stol').dataset.ukaz)) S.karta(S.hlavna()); S.zmesti(); });
   $('ucivo').onclick = () => { const u = S.L.u.ucivo; dialog({ nadpis: S.L.u.nazov, html: u.svg() + u.html + `<p class="male">Prednáška ${u.p}</p>`, tvar: 'laptop' }); };
   $('napoveda').onclick = () => { const L = S.L, n = L.u.napoveda; const dalej = i => { L.napoveda = Math.max(L.napoveda, i + 1); dialog({ nadpis: `Nápoveda ${i + 1} z 3`, html: `<p>${n[i]}</p>`, tvar: 'napad', akcie: i < 2 ? [{ t: 'Potrebujem viac', fn: () => dalej(i + 1) }] : [] }); };
     if (L.napoveda || L.u.hlbka || L.u.lab) return dalej(Math.max(0, L.napoveda - 1)); dialog({ nadpis: 'Nápoveda', html: '<p>S nápovedou prídeš v tomto pokuse o jednu hviezdu. Úlohu si však môžeš kedykoľvek zopakovať.</p>', tvar: 'pohov', akcie: [{ t: 'Ukáž nápovedu', fn: () => dalej(0), hlavna: 1 }] }); };

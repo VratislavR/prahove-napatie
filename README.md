@@ -18,6 +18,10 @@ Všetkých 12 miestností: 37 základných úloh, 24 úloh do hĺbky, 15 laborat
 
 Pri prvom spustení hráča prevedie tutoriál: prejde do laboratória 1, zapojí LED a odmeria na nej napätie. Dá sa preskočiť a kedykoľvek znova spustiť tlačidlom **Ako hrať**.
 
+Pri prvej úlohe každého druhu (zapájanie, osciloskop, protokol, pokus bez zapájania, výskumný kút a ďalšie) postavička v oknách vysvetlí, čo je na stole a ako sa to používa. Okná k úlohe znova otvorí tlačidlo **Ako na to**, ich texty sú v `js/sprievod.js`.
+
+Celá úloha sa zmestí na jednu obrazovku bez skrolovania. Na počítači sa záložkami prepína prístroj a protokol, na telefóne všetky časti stola.
+
 Hudba nie je nahrávka, tóny počíta prehliadač (`js/hudba.js`) a melódiu vyberá 16-bitový posuvný register so spätnou väzbou. Vypína sa tlačidlom **Hudba**, voľba sa zapamätá.
 
 ## Testy
@@ -32,7 +36,7 @@ Testy hrajú všetky úlohy pri stole ako študent a overujú hodnoty z dizajnu.
 
 - [Spoločné pravidlá a miestnosti 1 až 3](docs/2026-12-25-miestnosti-1-3-dizajn.md)
 - [Miestnosti 4 až 12 a úlohy do hĺbky](docs/2026-12-25-miestnosti-4-12-a-hlbka-dizajn.md)
-- [Miesta v podkladoch na kontrolu](docs/chyby-v-podkladoch.md)
+- [Opravy k podkladom](docs/chyby-v-podkladoch.md)
 - `navrhy/`: pôvodné skice
 
 © 2026 Ing. Vratislav Režo, PhD. Všetky práva vyhradené.

@@ -24,7 +24,9 @@ const izKus = k => ({ IZ0: prudovyZdroj(1e5, 'Zdroj 1 mA, bez R_E'), IZ100: prud
 const SV8 = [{ n: '~1', txt: '−15 V' }, { n: '~2', txt: 'vstup' }], OZ8 = (u, r) => [{ a: '~1', u: -15 }, { a: '~2', r: r || 1, u }];
 const vystupOZ = L => { const p = druh(L, 'oz')[0]; if (!p?.napaj) return null; return [p.uz('o1'), p.uz('o2')]; };
 const PIN = '<p class="male">TL082: 1 výstup, 2 invertujúci vstup (−), 3 neinvertujúci vstup (+), 4 napájanie −15 V, 8 napájanie +15 V. Výrez je vľavo, vývod 1 vľavo dole. Vývody 5 až 7 patria druhému zosilňovaču.</p>';
-const riadky = (hl, r) => `<table class="post"><tr>${hl.map(h => `<th>${h}</th>`).join('')}</tr>${r.map(x => `<tr>${x.map(y => `<td>${y}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${hl.length}">Zatiaľ bez merania</td></tr>`}</table>`;
+// Dlhá tabuľka sa rozdelí vedľa seba, aby sa zmestila na obrazovku
+const riadky = (hl, r) => { const n = Math.max(6, Math.ceil(r.length / 3)); return r.length <= 6 ? jednaTab(hl, r) : `<div class="vedla">${[0, 1, 2].map(i => r.slice(i * n, i * n + n)).filter(x => x.length).map(x => jednaTab(hl, x)).join('')}</div>`; };
+const jednaTab = (hl, r) => `<table class="post"><tr>${hl.map(h => `<th>${h}</th>`).join('')}</tr>${r.map(x => `<tr>${x.map(y => `<td>${y}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${hl.length}">Zatiaľ bez merania</td></tr>`}</table>`;
 
 Object.assign(ULOHY, {
   // ================= 4 bipolárny tranzistor =================

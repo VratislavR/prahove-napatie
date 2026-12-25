@@ -34,7 +34,7 @@ const Navod = {
   spusti() { Object.assign(Budova.ja, { x: 0, y: 60 }); Object.assign(Budova.on, { x: -70, y: 90 }); Budova.ciel = null; Budova.cesta = []; this.bezi = true; this.isiel = false; this.kluc = ''; $('mapa').focus(); },
   koniec() { this.bezi = false; this.dierka = null; this.kluc = ''; $('navod').hidden = true; document.body.classList.remove('navod'); document.querySelectorAll('.ukaz').forEach(e => e.classList.remove('ukaz')); },
   preskoc() { const pri = !$('lab').hidden; this.koniec(); pri ? Stol.zavri() : $('mapa').focus(); },
-  ukaz(i, text, kde) { const n = $('navod'); if (n.parentNode != kde) kde.prepend(n); n.hidden = false; document.body.classList.add('navod'); $('navodkrok').textContent = `Tutoriál, krok ${i} z ${this.KROKOV}`; if ($('navodtext').innerHTML != text) $('navodtext').innerHTML = text; },
+  ukaz(i, text, kde) { const n = $('navod'); if (n.parentNode != kde) { kde.append(n); n.style.left = n.style.top = ''; } n.hidden = false; document.body.classList.add('navod'); $('navodkrok').textContent = `Tutoriál, krok ${i} z ${this.KROKOV}`; const o = `img/${['chodza', 'chodza', 'napad', 'spajkuje', 'spajkuje', 'spajkuje', 'napad', 'meria', 'meria'][i - 1]}.webp`; if ($('navodobr').getAttribute('src') != o) $('navodobr').src = o; if ($('navodtext').innerHTML != text) $('navodtext').innerHTML = text; },
   // Cieľ na mape, na ktorý ukazuje šípka
   mapa() {
     if (!this.bezi) return null; const j = Budova.ja, m = Budova.miestnost(), stol = { x: STREDY[1].x, y: STREDY[1].y - 85 }; if (Math.hypot(j.x, j.y - 60) > 50) this.isiel = true;
@@ -46,9 +46,12 @@ const Navod = {
   stol() {
     this.dierka = null; if (!this.bezi) return; const L = Stol.L; if (!L.u.navod || L.hotovo) return this.koniec();
     const k = navodStola(L, Stol.nastroj, Stol.prva); document.querySelectorAll('.ukaz').forEach(e => e.classList.remove('ukaz')); if (!k) return;
-    this.dierka = k.dierka; this.ukaz(3 + k.i, k.text + (k.dierka ? `<span class="sr"> Krúžok: ${Stol.opis(k.dierka)}.</span>` : ''), $('pole')); const e = k.ciel && document.querySelector('#pole ' + k.ciel + ',#pristroj ' + k.ciel); e?.classList.add('ukaz');
-    const kl = k.i + (k.ciel || k.dierka.id); if (kl != this.kluc) { this.kluc = kl; setTimeout(() => { const c = e || $('navodkruh'); if (!c || !this.bezi) return; const o = c.getBoundingClientRect(); if (o.top < 130 || o.bottom > innerHeight - 150 || o.left < 0 || o.right > innerWidth) c.scrollIntoView({ block: 'center', inline: 'center' }); }, 20); }
+    this.dierka = k.dierka; this.ukaz(3 + k.i, k.text + (k.dierka ? `<span class="sr"> Krúžok: ${Stol.opis(k.dierka)}.</span>` : ''), $('lab')); const e = k.ciel && document.querySelector('#stol ' + k.ciel); e?.classList.add('ukaz');
+    const kl = k.i + (k.ciel || k.dierka.id); if (kl != this.kluc) { this.kluc = kl; const karta = e?.closest('[data-karta]')?.dataset.karta; if (karta && Stol.uzka()) Stol.karta(karta); }
+    setTimeout(() => this.umiestni(e), 0);
   },
+  // Bublina stojí vedľa tlačidla, pri dierke vedľa celej dosky, aby nič nezakryla
+  umiestni(e) { const n = $('navod'); if (!this.bezi || n.hidden || n.parentNode != $('lab')) return; const r = (e || $('bb')).getBoundingClientRect(), [x, y] = miestoOkna(r, n.offsetWidth, n.offsetHeight, innerWidth, innerHeight, 10); n.style.left = x + 'px'; n.style.top = y + 'px'; },
   kruzok() { const h = this.dierka; return h ? `<circle id="navodkruh" cx="${h.x}" cy="${h.y}" r="12" fill="#e08a1e55" stroke="#c25a00" stroke-width="4" pointer-events="none"/>` : ''; },
   sipka(g) { const c = this.mapa(); if (!c) return; const y = c.y - 34 - (pokojne() ? 0 : Math.abs(Math.sin(performance.now() / 300)) * 14); g.beginPath(); for (const [a, b] of [[0, 30], [-26, 0], [-10, 0], [-10, -30], [10, -30], [10, 0], [26, 0]]) g.lineTo(c.x + a, y + b); g.closePath(); g.fillStyle = '#e08a1e'; g.fill(); g.lineWidth = 4; g.strokeStyle = '#10141d'; g.stroke(); }
 };
