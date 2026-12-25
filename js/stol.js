@@ -19,7 +19,7 @@ const Stol = {
   },
   zavri() { $('lab').hidden = true; $('scena').innerHTML = ''; this.L = null; document.body.classList.remove('pri-stole'); Hra.spatDoBudovy(); },
   predpoved(u) {
-    const [q, m] = u.predpoved; dialog({ nadpis: 'Najprv odhadni', html: `<p>${OBR_SUB(q)}</p>`, tvar: 'mysli', akcie: m.map(x => ({ t: OBR_SUB(x), fn: () => { this.L.odhad = x; this.L.povedz('Zapamätám si tvoj odhad. ' + L.sprava, 'napad'); this.prekresli(); } })), zavri: false });
+    const [q, m] = u.predpoved; dialog({ nadpis: 'Najprv odhadni', html: `<p>${OBR_SUB(q)}</p>`, tvar: 'mysli', akcie: miesaj(m, Math.random).map(x => ({ t: OBR_SUB(x), fn: () => { this.L.odhad = x; this.L.povedz('Zapamätám si tvoj odhad. ' + this.L.sprava, 'napad'); this.prekresli(); } })), zavri: false });
   },
   postavPanely() {
     const L = this.L, u = L.u, z = u.zdroj, zas = $('zasobnik');
@@ -30,7 +30,7 @@ const Stol = {
     const fet = u.zasobnik.some(q => L.def(q.k || q)?.druh == 'fet'), nar = tlac('Nasadiť uzemňovací náramok', () => { Lavica.naramok = !Lavica.naramok; if (Lavica.naramok) L.povedz('Náramok zvedie náboj z tela do zeme. Teraz môžeš MOSFET bezpečne chytiť.', 'rad'); this.prekresli(); }); nar.id = 'naramok';
     $('nastroje').replaceChildren(...(fet ? [nar] : []), nast('o', 'Otočiť diel'), nast('x', 'Odobrať diel'), ...(z.typ == 'ac' ? [] : [nast('r', 'Hrot +'), nast('b', 'Hrot COM')]), ...(u.osc ? [nast('1', 'Kanál 1'), nast('2', 'Kanál 2')] : []));
     const Z = $('zdrojpanel'); Z.replaceChildren();
-    const kroky = (txt, id, K, zmen) => { const d = document.createElement('div'), n = document.createElement('span'), out = document.createElement('output'), t = q => cis(q, q >= 1 ? 0 : q >= .1 ? 1 : 2); d.className = 'reg'; n.textContent = txt; out.id = id; d.append(...(txt ? [n] : []), ...K.map(q => tlac('−' + t(q), () => { zmen(-q); this.prekresli(); })), out, ...[...K].reverse().map(q => tlac('+' + t(q), () => { zmen(q); this.prekresli(); }))); Z.append(d); };
+    const kroky = (txt, id, K, zmen) => { const d = document.createElement('div'), n = document.createElement('span'), out = document.createElement('output'), t = q => cis(q, q >= 1 ? 0 : q >= .1 ? 1 : 2); d.className = 'reg'; d.setAttribute('role', 'group'); d.setAttribute('aria-label', txt || 'Napätie zdroja'); n.textContent = txt; out.id = id; d.append(...(txt ? [n] : []), ...K.map(q => tlac('−' + t(q), () => { zmen(-q); this.prekresli(); })), out, ...[...K].reverse().map(q => tlac('+' + t(q), () => { zmen(q); this.prekresli(); }))); Z.append(d); };
     if (z.typ == 'reg') kroky(u.par ? 'Zdroj +' : '', 'unap', [1, .1, .01], q => L.nastavZdroj(L.zdroj + q));
     else if (z.ladit) { const [a, b] = z.ladit.map(Math.log), l = document.createElement('label'); l.className = 'siroke'; l.innerHTML = 'Kmitočet generátora <output id="ukmit"></output><input type="range" min="0" max="1000" step="1">'; const r = l.querySelector('input'); r.value = (Math.log(L.f) - a) / (b - a) * 1000; r.oninput = () => { L.nastavF(Math.exp(a + (b - a) * r.value / 1000)); this.prekresli(); }; Z.append(l); }
     else { const p = document.createElement('p'), n = typeof z.u == 'number' ? cis(z.u, 0) : ''; p.textContent = { dc: n ? `Napájanie ${n} V na koľajnici +` : '', gen: `Napájanie ${n} V na koľajnici +`, skok: `Zdroj ${n} V, záznam beží od zapnutia`, sin: `Striedavý zdroj ${z.f} Hz, amplitúda ${z.amp} V${z.plav ? ', svorky ~1 a ~2' : ', na koľajnici +'}`, ac: 'Zdroj signálu na koľajnici +' }[z.typ]; Z.append(p); }
@@ -60,7 +60,7 @@ const Stol = {
   },
   koniec(L, id, H) {
     const u = L.u, m = u.hlbka || u.lab || +id[0], M = MIESTNOSTI[m], zoz = u.hlbka ? M.hlbka : u.lab ? M.lab : M.zaklad, dalsia = zoz.find(z => !Hra.splnena(z));
-    dialog({ nadpis: u.nazov + ': hotovo', tvar: 'hura', html: (u.hlbka || u.lab ? '' : `<p class="hv" aria-label="${H} z 3 hviezd">${hviezdy(H)}</p><p class="male">${H == 3 ? 'Bez poškodenia a bez nápovedy.' : [L.znicene ? 'Druhú hviezdu dostaneš bez zničenej súčiastky a omylu.' : '', L.napoveda ? 'Tretiu dostaneš bez nápovedy.' : ''].join(' ')}</p>`) + `<p>${L.sprava}</p><h3>Čo si z toho odnesieš</h3><p>${u.zaver}</p>${u.zaverSvg ? u.zaverSvg() : ''}${L.odhad ? `<p class="male">Tvoj odhad na začiatku: „${OBR_SUB(L.odhad)}“.</p>` : ''}${dalsia ? '' : `<p><b>${Hra.odmena(m, u)}</b></p>`}`, akcie: [...(dalsia ? [{ t: 'Ďalšia: ' + ULOHY[dalsia].nazov, fn: () => this.otvor(dalsia), hlavna: 1 }] : []), { t: 'Späť do budovy', fn: () => this.zavri(), hlavna: !dalsia }, { t: 'Ostať pri stole', fn: () => {} }], zavri: false });
+    dialog({ nadpis: u.nazov + ': hotovo', tvar: 'hura', html: (u.hlbka || u.lab ? '' : `<p class="hv" aria-label="${H} z 3 hviezd">${hviezdy(H)}</p><p class="male">${H == 3 ? 'Bez poškodenia a bez nápovedy.' : [L.znicene ? 'Druhú hviezdu dostaneš bez zničenej súčiastky a omylu.' : '', L.napoveda ? 'Tretiu dostaneš bez nápovedy.' : ''].join(' ')}</p>`) + `<p>${L.sprava}</p><h3>Čo si z toho odnesieš</h3><p>${u.zaver}</p>${u.zaverSvg ? u.zaverSvg() : ''}${L.odhad ? `<p><b>Tvoj odhad:</b> ${OBR_SUB(L.odhad)}. ${L.odhad == u.predpoved[1][u.predpoved[2]] ? 'Vyšiel.' : `V skutočnosti: ${OBR_SUB(u.predpoved[1][u.predpoved[2]])}.`}</p>` : ''}${dalsia ? '' : `<p><b>${Hra.odmena(m, u)}</b></p>`}`, akcie: [...(dalsia ? [{ t: 'Ďalšia: ' + ULOHY[dalsia].nazov, fn: () => this.otvor(dalsia), hlavna: 1 }] : []), { t: 'Späť do budovy', fn: () => this.zavri(), hlavna: !dalsia }, { t: 'Ostať pri stole', fn: () => {} }], zavri: false });
   },
   prekresli() {
     const L = this.L; if (!L) return; this.stav(); if (L.u.scena) return;
@@ -179,7 +179,7 @@ const tlac = (t, fn, trieda) => { const b = document.createElement('button'); b.
     const h = S.kz, sm = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
     if (sm) { e.preventDefault(); let n = null, naj = 1 / 0; for (const d of DIERKY) { if (!S.L.maDierku(d)) continue; const dc = (d.c - h.c) * sm[0], dr = (d.r - h.r) * sm[1]; if (sm[0] ? d.r == h.r && dc > 0 : dr > 0) { const q = sm[0] ? dc : dr * 100 + Math.abs(d.c - h.c); if (q < naj) { naj = q; n = d; } } } if (n) S.kz = n; }
     else if (e.key == 'Enter' || e.key == ' ') { e.preventDefault(); S.naDierku(h); } else if (e.key == 'Delete') { const p = S.L.P.find(p => p.hs.includes(h)); if (p) S.L.odober(p.id); S.prekresli(); } else return;
-    const d = S.L.P.find(p => p.hs.includes(S.kz)); $('cita').textContent = S.opis(S.kz) + (d ? ', ' + d.def.nazov + (d.def.piny ? ', vývod ' + d.def.piny[d.hs.indexOf(S.kz)].toUpperCase() : '') : ''); S.kresliPole();
+    const d = S.L.P.find(p => p.hs.includes(S.kz)); $('cita').textContent = S.opis(S.kz) + (d ? ', ' + d.def.nazov.replace(/_/g, ' ') + (d.def.piny ? ', vývod ' + (d.def.druh == 'oz' ? d.hs.indexOf(S.kz) + 1 : d.def.piny[d.hs.indexOf(S.kz)].toUpperCase()) : '') : ''); S.kresliPole();
   };
   $('vypinac').onclick = () => { S.zaznam = performance.now(); S.prva = null; S.L.on ? S.L.vypni() : S.L.zapni(); S.prekresli(); };
   $('krokspat').onclick = () => { S.L.spat(); S.prva = null; S.prekresli(); };

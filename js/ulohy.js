@@ -8,7 +8,7 @@ const prudZnamy = (L, I) => {
   I = Math.abs(I); const ok = x => I > 1e-7 && Math.abs(Math.abs(x) - I) < I * .03 + 1e-7, m = L.meranie();
   if (druh(L, 'AM').some(p => ok(L.I(p)))) return true; if (!m) return false;
   if (m.rezim == 'A') return ok(Math.round(m.val * 100) / 100); // rozsah 10 A ukazuje len stotiny ampéra
-  return m.rezim == 'mA' ? ok(m.val) : L.P.some(p => p.def.druh == 'R' && !p.zly && vedla(p, m) && ok(L.I(p)));
+  return m.rezim == 'mA' ? ok(m.val) : L.P.some(p => (p.def.druh == 'R' || p.def.druh == 'zat') && !p.zly && vedla(p, m) && ok(L.I(p)));
 };
 // Zapíše U a I diódy pri jednom nastavení zdroja, aj keď ich hráč odmeral po sebe. Vráti bod, keď sú známe obe.
 const bod = (L, p) => {
@@ -238,21 +238,21 @@ const ULOHY = {
 
   // ---------- úlohy do hĺbky ----------
   'H1a': { hlbka: 1, nazov: 'Sonda, ktorá klame', scena: 'sonda', ciele: ['Sonda vyvážená'], uvod: 'Kalibračný signál je čistý obdĺžnik, no osciloskop ukazuje niečo iné. Otáčaj trimrom na sonde.',
-    predpoved: ['Prečo sonda 10 : 1 skresľuje hrany obdĺžnika?', ['Je v nej pokazený kábel', 'Rezistory a kapacity delia napätie v rôznom pomere', 'Osciloskop má malé napájanie']],
+    predpoved: ['Prečo sonda 10 : 1 skresľuje hrany obdĺžnika?', ['Je v nej pokazený kábel', 'Rezistory a kapacity delia napätie v rôznom pomere', 'Osciloskop má malé napájanie'], 1],
     napoveda: ['Pomalé napätie delia rezistory, rýchle hrany kondenzátory.', 'Vyváženie: R1 · C1 = R2 · C2', '9 MΩ · C1 = 1 MΩ · 20 pF, teda C1 = 2,2 pF.'],
     zaver: 'Delič musí mať rovnaký pomer pre pomalé aj rýchle zmeny: R1 · C1 = R2 · C2. Preto sa sonda pred meraním kompenzuje na skúšobnom výstupe osciloskopu.' },
   'H1b': { hlbka: 1, nazov: 'Družica nesmie zlyhať', scena: 'druzica', ciele: ['Spoľahlivosť aspoň 98 %'], uvod: 'Družica potrebuje zdroj aj vysielač. Každý kus prežije misiu s pravdepodobnosťou 90 %. Odniesť môžeš najviac štyri kusy.',
-    predpoved: ['Aká je spoľahlivosť bez zálohy, keď musia fungovať oba diely?', ['90 %', '81 %', '99 %']],
+    predpoved: ['Aká je spoľahlivosť bez zálohy, keď musia fungovať oba diely?', ['90 %', '81 %', '99 %'], 1],
     napoveda: ['Čo sa stane, keď sa pokazí jeden zdroj v prvej družici a vysielač v druhej?', 'Séria: R = R1 · R2. Záloha: F = F1 · F2, kde F = 1 − R.', 'Zálohuj každý diel zvlášť: (1 − 0,1²)² = 98 %. Dve celé družice dajú len 96 %.'],
     zaver: 'Rovnaké štyri kusy, iný výsledok. <b>Záloha jednotlivých dielov</b> (98,0 %) je lepšia ako záloha celej družice (96,4 %), lebo znesie viac kombinácií porúch.' },
   'H2a': { hlbka: 2, nazov: 'Teplomer z obyčajnej diódy', scena: 'teplomer', priprav: r => ({ T: Math.round(5 + r() * 70), q: .3 + 2.7 * r() }), ciele: ['Teplota určená s presnosťou 2 °C'], uvod: 'Dióda je v komore s neznámou teplotou a nepoznáš jej saturačný prúd. Máš dva prúdové zdroje, 1 mA a 0,1 mA, a voltmeter.',
-    predpoved: ['Dá sa teplota určiť, aj keď nepoznáš saturačný prúd diódy?', ['Nie, saturačný prúd treba poznať', 'Áno, z rozdielu dvoch napätí', 'Áno, stačí jedno napätie']],
+    predpoved: ['Dá sa teplota určiť, aj keď nepoznáš saturačný prúd diódy?', ['Nie, saturačný prúd treba poznať', 'Áno, z rozdielu dvoch napätí', 'Áno, stačí jedno napätie'], 1],
     napoveda: ['Napíš si rovnicu diódy pre oba prúdy a odčítaj ich.', 'ΔU = (kT/q) · ln(I1/I2), k/q = 86,17 µV/K', 'T = ΔU / (86,17 µV/K · ln 10) = ΔU / 0,1984 mV. Od výsledku v kelvinoch odčítaj 273,15.'],
     zaver: 'Rozdiel napätí pri dvoch prúdoch závisí iba od teploty a známych konštánt. Presne tak merajú teplotu senzory priamo v procesoroch.' },
   'H2b': {
     hlbka: 2, nazov: 'Skrytý odpor', zdroj: { typ: 'reg', u: 0, max: 12 }, vach: { body: [1e-3, .1], kusy: ['Drs'] }, zasobnik: ['w', 'R100', { k: 'Drs', n: 1 }, { k: 'AM', n: 1 }], priprav: () => ({ body: { Drs: {} } }),
     uvod: 'Skutočná dióda má v sebe aj malý sériový odpor prívodov a kryštálu. Nájdi ho z dvoch bodov: 1 mA a 100 mA.',
-    predpoved: ['Pri ktorom prúde sa sériový odpor prejaví najviac?', ['Pri malom', 'Pri veľkom', 'Vždy rovnako']],
+    predpoved: ['Pri ktorom prúde sa sériový odpor prejaví najviac?', ['Pri malom', 'Pri veľkom', 'Vždy rovnako'], 1],
     ciele: ['Body pri 1 mA a 100 mA', 'Protokol'], protokol: [{ txt: 'Sériový odpor R_S', jedn: 'Ω', tol: .1, spravne: L => L.ciele[0] ? 1 : null }],
     napoveda: ['Koľko by stúplo napätie ideálnej diódy, keby prúd vzrástol stonásobne?', 'R<sub>S</sub> = [(U2 − U1) − U<sub>TB</sub> · ln(I2/I1)] / (I2 − I1), U<sub>TB</sub> = 25,85 mV', 'Ideálna dióda: 25,85 mV · ln 100 = 119 mV. Všetko navyše je úbytok na R<sub>S</sub>.'],
     zaver: 'Pri 1 mA je úbytok na R<sub>S</sub> len 1 mV, pri 100 mA už 100 mV. Preto sa skutočná charakteristika pri veľkých prúdoch narovnáva.',
@@ -261,7 +261,7 @@ const ULOHY = {
   'H3a': {
     hlbka: 3, nazov: 'Relé sa bráni', zdroj: { typ: 'skok', u: 12, T: .04, dt: 4e-6 }, osc: { cas: 4e-3, zv: 5, posun: -1 }, start: [['RELE', '+8', 't8.1']], zasobnik: ['w', { k: 'SP', n: 1 }, { k: 'Si', n: 1 }],
     uvod: 'Spínač medzi cievkou relé a mínusom po 10 ms cievku vypne. Zapoj ho najprv bez ochrany a pozri, čo sa stane.',
-    predpoved: ['Aké napätie sa objaví na spínači, keď cievku s prúdom 100 mA náhle vypneš?', ['Najviac 12 V, viac zdroj nemá', 'Nula', 'Stovky voltov']],
+    predpoved: ['Aké napätie sa objaví na spínači, keď cievku s prúdom 100 mA náhle vypneš?', ['Najviac 12 V, viac zdroj nemá', 'Nula', 'Stovky voltov'], 2],
     ciele: ['Vypnutie bez ochrany', 'Napätie na spínači po vypnutí ostane pod 20 V', 'Kurzorom odčítané napätie na spínači tesne po vypnutí'],
     napoveda: ['Cievka sa bráni zmene prúdu. Kadiaľ môže prúd po vypnutí ešte tiecť?', 'U = L · ΔI/Δt. Nulová dióda dá prúdu cestu späť cez cievku.', 'Diódu pripoj paralelne k cievke, anódou k spínaču a katódou k +. Kanál 1 daj na spoločný bod cievky a spínača.'],
     zaver: 'Prúd cievkou sa nemôže zmeniť skokom. Nulová dióda mu dá bezpečnú cestu, no prúd dobieha dlhšie, preto relé s diódou odpadne neskôr.',
@@ -276,7 +276,7 @@ const ULOHY = {
   'H3b': {
     hlbka: 3, nazov: 'Dvojnásobok z ničoho', zdroj: { typ: 'sin', f: 50, amp: 10, plav: true }, zasobnik: ['w', { k: 'Si', n: 2 }, { k: 'C100u', n: 2 }, { k: 'Z1000', n: 1 }],
     uvod: 'Zo svoriek ~1 a ~2 s amplitúdou 10 V získaj takmer 19 V jednosmerných. Máš dve diódy a dva kondenzátory.',
-    predpoved: ['Môže usmerňovač dať väčšie napätie, ako je amplitúda zdroja?', ['Nie, porušil by zákon zachovania energie', 'Áno, ak sa napätia kondenzátorov sčítajú', 'Áno, ale len s transformátorom']],
+    predpoved: ['Môže usmerňovač dať väčšie napätie, ako je amplitúda zdroja?', ['Nie, porušil by zákon zachovania energie', 'Áno, ak sa napätia kondenzátorov sčítajú', 'Áno, ale len s transformátorom'], 1],
     ciele: ['Naprázdno aspoň 18 V, odmerané', 'So záťažou 1 kΩ, napätie odmerané'],
     napoveda: ['Nabi jeden kondenzátor kladnou polvlnou a druhý zápornou.', 'Dva kondenzátory v sérii, každý nabitý asi na 9,4 V, dajú spolu 18,7 V.', '~2 pripoj na stred medzi kondenzátormi. Horný C: + na koľajnicu +, dolný C: mínus na koľajnicu −. Diódy: ~1 → + a − → ~1.'],
     zaver: 'Energia sa nestratila ani nepribudla: napätie je dvojnásobné, ale odoberať sa dá menší prúd. So záťažou preto napätie rýchlo klesá a vlní sa.',

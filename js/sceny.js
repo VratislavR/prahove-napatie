@@ -1,6 +1,8 @@
 // Úlohy bez nepájivého poľa. Každá scéna dostane prázdny prvok a L (ciele, správy) a zavolá zmena() po každom kroku.
 const K_Q = 8.617e-5; // V/K
 const isat = T => 1e-14 * (T / 300) ** 3 * Math.exp(-1.12 / K_Q * (1 / T - 1 / 300));
+// Prepíše obsah otázky a vráti doň kurzor klávesnice, ak v ňom bol
+const obnov = (d, fn) => { const mal = d.contains(document.activeElement) && document.activeElement != d; fn(); if (mal) { d.tabIndex = -1; (d.querySelector('button') || d).focus(); } };
 const pokojne = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SCENY = {
   priechod(el, L, zmena) {
@@ -14,7 +16,7 @@ const SCENY = {
     const $ = s => el.querySelector(s), r = $('input'), body = Array.from({ length: 46 }, (_, i) => ({ x: (.5 + i * .7549) % 1, y: (.5 + i * .5698) % 1 }));
     const prud = () => { const T = C + 273.15; return drz == 'I' ? 1e-3 : isat(T) * (Math.exp(U / (K_Q * T)) - 1); };
     const nap = () => { const T = C + 273.15; return drz == 'I' ? K_Q * T * Math.log(1e-3 / isat(T) + 1) : U; };
-    const otazka = () => {
+    const otazka = () => obnov($('.otazka'), _otazka), _otazka = () => {
       const o = OT[krok], d = $('.otazka'); $('fieldset').disabled = volba == null && krok < 3; if (!o) { d.innerHTML = '<b>Hotovo.</b> Skúšaj ďalej, ako dlho chceš.'; return; }
       if (volba == null) { d.innerHTML = `<b>${o[0]}</b><div class="skup"></div>`; o[1].forEach((m, i) => { const b = document.createElement('button'); b.textContent = m; b.onclick = () => { volba = i; L.povedz((i == o[2] ? 'Dobrý odhad. ' : 'Uvidíme, či máš pravdu. ') + o[3]); otazka(); krok != 2 && ((drz = 'U'), (C = 27)); kresli(); zmena(); }; d.lastChild.append(b); }); }
       else d.innerHTML = `<b>${o[0]}</b><p>Tvoj odhad: ${o[1][volba]}. ${o[3]}</p>`;

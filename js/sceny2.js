@@ -10,7 +10,7 @@ Object.assign(SCENY, {
       $q('svg').innerHTML = o; $q('.udaje').innerHTML = `<span>β = <b>${cis(b, b < 10 ? 1 : 0)}</b></span><span>Z 1000 elektrónov sa stratí <b>${cis(1000 * (1 - a), 0)}</b></span>`;
       el.querySelectorAll('[data-w]').forEach(x => x.setAttribute('aria-pressed', x.dataset.w == W)); el.querySelectorAll('[data-nn]').forEach(x => x.setAttribute('aria-pressed', x.dataset.nn == N));
     };
-    const rezim = () => {
+    const rezim = () => obnov($q('.otazka'), _rezim), _rezim = () => {
       const d = $q('.otazka'); if (!L.ciele[0]) { d.innerHTML = '<b>Cieľ: β aspoň 100.</b> Zmeň hrúbku bázy a dotácie. Krížik označuje elektrón, ktorý sa v báze stratil.'; return; }
       const m = MODY[i]; if (!m) { d.innerHTML = '<b>Hotovo.</b> Všetky štyri režimy už poznáš.'; return; }
       d.innerHTML = `<b>Nastav: ${m[0]}</b><div class="skup" role="group" aria-label="Priechod báza-emitor">Báza-emitor: <button data-be="1">priepustne</button><button data-be="0">záverne</button></div><div class="skup" role="group" aria-label="Priechod báza-kolektor">Báza-kolektor: <button data-bc="1">priepustne</button><button data-bc="0">záverne</button></div><button class="hlavne">Skontrolovať režim</button>`;
@@ -33,10 +33,10 @@ Object.assign(SCENY, {
       if (i > .001) { const h = 2 + Math.min(10, i * 1.6); s += `<path d="M500 160H150" stroke="#c8322b" stroke-width="${h}"/><path d="M150 ${160 - h - 4}l-20 ${h + 4}l20 ${h + 4}z" fill="#c8322b"/><text x="520" y="165" class="pop">prúd</text>`; }
       q('svg').innerHTML = s; const [a, b] = el.querySelectorAll('output'); a.textContent = cis(G, 1) + ' V'; b.textContent = cis(D, 1) + ' V'; q('.udaje').innerHTML = `<span>I<sub>D</sub> = <b>${cis(i, 2)} mA</b></span><span>U<sub>GS</sub> − U<sub>T</sub> = <b>${cis(o, 1)} V</b></span>`;
     };
-    const uloha = () => {
+    const uloha = () => obnov(q('.otazka'), _uloha), _uloha = () => {
       const d = q('.otazka'); if (!L.ciele[0]) d.innerHTML = '<b>Vytvor kanál.</b> Zvyšuj napätie hradla. Prahové napätie je 2 V.'; else if (!L.ciele[1]) d.innerHTML = '<b>Teraz zvyšuj U<sub>DS</sub>.</b> Sleduj, čo sa deje s kanálom na strane kolektora.';
-      else if (volba == null) { d.innerHTML = `<b>${OT[0]}</b><div class="skup"></div>`; OT[1].forEach((m, i) => { const b = document.createElement('button'); b.textContent = m; b.onclick = () => { volba = i; L.povedz((i == OT[2] ? 'Dobrý odhad. ' : 'Uvidíme. ') + 'Zvýš U<sub>DS</sub> aspoň o ďalšie 3 V a porovnaj prúd.'); uloha(); zmena(); }; d.lastChild.append(b); }); }
-      else d.innerHTML = L.ciele[2] ? '<b>Hotovo.</b> Skúšaj ďalej, ako dlho chceš.' : `<b>${OT[0]}</b><p>Tvoj odhad: ${OT[1][volba]}. Zvýš U<sub>DS</sub> o ďalšie 3 V.</p>`;
+      else if (volba == null) { d.innerHTML = `<b>${OT[0]}</b><div class="skup"></div>`; OT[1].forEach((m, i) => { const b = document.createElement('button'); b.textContent = m; b.onclick = () => { volba = i; L.povedz((i == OT[2] ? 'Dobrý odhad. ' : 'Uvidíme. ') + 'Zvýš U<sub>DS</sub> aspoň 3 V nad hranicu zaškrtenia a porovnaj prúd.'); uloha(); skus(); }; d.lastChild.append(b); }); }
+      else d.innerHTML = L.ciele[2] ? '<b>Hotovo.</b> Skúšaj ďalej, ako dlho chceš.' : `<b>${OT[0]}</b><p>Tvoj odhad: ${OT[1][volba]}. Zvýš U<sub>DS</sub> aspoň 3 V nad hranicu zaškrtenia.</p>`;
     };
     const skus = () => { const o = G - UT; if (o >= .5) L.ciel(0, 'Hradlo pritiahlo elektróny a vznikol vodivý kanál.'); if (L.ciele[0] && o >= .5 && D >= o) L.ciel(1, `Pri U<sub>DS</sub> = ${cis(o, 1)} V, teda U<sub>GS</sub> − U<sub>T</sub>, sa kanál zaškrtil.`); if (L.ciele[1] && volba != null && o >= .5 && D >= o + 3) L.ciel(2, (volba == OT[2] ? 'Odhad bol správny. ' : 'Odhad nesedel. ') + `Prúd ostal ${cis(I(), 2)} mA. Zaškrtenie nie je prerušenie.`, 'hura'); uloha(); kresli(); zmena(); };
     q('[data-g]').oninput = e => { G = +e.target.value; kresli(); }; q('[data-d]').oninput = e => { D = +e.target.value; kresli(); }; q('[data-g]').onchange = q('[data-d]').onchange = skus; uloha(); kresli();

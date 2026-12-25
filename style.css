@@ -19,7 +19,7 @@ h1,h2,h3,p{margin:0}
 #hud{position:fixed;inset:0 0 auto;padding:14px 18px;display:flex;justify-content:space-between;align-items:start;gap:12px;pointer-events:none}
 #hud nav{display:flex;gap:8px;pointer-events:auto}
 #hud h1{font-size:24px;font-weight:800;line-height:1.1}
-#hud p{text-shadow:0 1px 3px #000}
+#hud>div{background:#0e1330d9;border-radius:10px;padding:8px 14px}
 #vstup{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);border-color:var(--svetlo);background:var(--svetlo);color:var(--cierna);white-space:nowrap}
 
 #lab{position:fixed;inset:0;overflow:auto;background:var(--stol);color:var(--cierna)}
@@ -39,8 +39,8 @@ aside{position:sticky;top:84px;display:grid;gap:14px}
 .diel[aria-pressed=true] svg{background:#fff;border-radius:5px}
 #vypinac{min-width:154px;border-color:var(--cervena);color:#a3211a}
 #vypinac[aria-pressed=true]{background:var(--cervena);color:#fff}
-.reg output{min-width:82px;text-align:center;font-weight:800;font-size:19px;font-variant-numeric:tabular-nums}
-.reg button{padding:6px 9px;min-width:48px}
+.reg output{min-width:74px;text-align:center;font-weight:800;font-size:19px;font-variant-numeric:tabular-nums}
+.reg button{padding:6px 5px;min-width:44px}
 .posuv{overflow-x:auto;overscroll-behavior-x:contain}
 #bb{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none;touch-action:manipulation;font-family:inherit;cursor:crosshair;border-radius:10px}
 #bb text{font-weight:600;font-size:14px;fill:var(--cierna)}
@@ -73,7 +73,8 @@ input[type=range]{width:100%;min-height:32px;accent-color:var(--oranz);display:b
 #oscobr th:first-child{text-align:left}
 #panel{margin-top:14px;display:grid;gap:10px;font-variant-numeric:tabular-nums}
 #zdrojpanel{display:grid;gap:8px;flex:1;min-width:240px}
-.reg span{min-width:110px;font-weight:600}
+.reg{gap:5px}
+.reg span{min-width:84px;font-weight:600}
 .e24{display:flex;align-items:center;gap:8px;font-weight:600}
 #dosky{margin:0 0 10px}
 .delba{display:flex;height:38px;border:2px solid var(--cierna);border-radius:6px;overflow:hidden;font-weight:800;color:#fff}

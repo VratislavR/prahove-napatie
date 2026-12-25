@@ -44,7 +44,7 @@ function kus(k) {
 const prudovyZdroj = (ro, nazov) => ({ druh: 'IZ', nazov, t: 'I', i: 1e-3 - 11.35 / ro, ro, pol: true });
 const ZHORELO = {
   tranzistor: (I, P) => P > .6 ? `Tranzistor sa prehrial, menil na teplo ${cis(P, 1)} W. Znesie 0,6 W. Čo má obmedziť prúd bázy alebo kolektora?` : `Tranzistor zhorel, tieklo ním ${cis(I, 1)} A. Znesie 0,6 A.`,
-  fet: (I, P, U) => U ? `Hradlo sa prerazilo, medzi hradlom a emitorom bolo ${cis(U, 0)} V.` : `Tranzistor sa prehrial, menil na teplo ${cis(P, 1)} W.`,
+  fet: (I, P, U) => U ? `Hradlo sa prerazilo, medzi hradlom a emitorom bolo ${cis(U, 0)} V.` : P ? `Tranzistor sa prehrial, menil na teplo ${cis(P, 1)} W.` : `Tranzistor zhorel, tieklo ním ${I > 1 ? cis(I, 1) + ' A' : cis(I * 1e3, 0) + ' mA'}. Čo má prúd obmedziť?`,
   zat: () => 'Spotrebič sa zničil, dostal napätie opačnej polarity.',
   LED: (I) => `LED zhorela, tieklo ňou ${I > 1 ? cis(I, 1) + ' A' : cis(I * 1e3, 0) + ' mA'}. Znesie najviac 30 mA. Čo v obvode obmedzuje prúd?`,
   dioda: I => `Dióda zhorela, tieklo ňou ${cis(I, 1)} A. Model znesie 3 A. Kadiaľ si prúd našiel skratku?`,
@@ -106,7 +106,7 @@ class Lavica {
   otoc(id) { const p = this.P.find(p => p.id == id); if (!p || p.pevne) return; if (p.def.druh == 'oz') return this.povedz('Integrovaný obvod sa neotáča, výrez patrí doľava.', 'pohov'); this._zmena(); p.hs = [...p.hs].reverse(); }
   spat() { const s = this.historia.pop(); if (!s) return; this.log = {}; if (this.on) this.vypni(); this.P = s.map(z => Object.assign(z.p, { hs: [...z.hs], zly: z.zly })); }
   zapni() { this.on = true; this.prepocitaj(); }
-  vypni() { this.on = false; this.v = null; }
+  vypni() { this.on = false; this.v = null; this.st.x = this.st.n1 = this.st.stlpce = null; }
   nastavZdroj(u) { this.zdroj = Math.round(Math.max(this.u.zdroj.min ?? 0, Math.min(this.u.zdroj.max, u)) * 100) / 100; this.prepocitaj(); }
   nastavPar(k, v, ticho) { this.ticho = ticho; const p = this.u.par.find(p => p.k == k); this.par[k] = p.hodnoty ? v : Math.round(Math.max(p.min, Math.min(p.max, v)) * 1e4) / 1e4; this.prepocitaj(); this.ticho = false; }
   prepni(i) { this.st.i = i; this.prepocitaj(); }
@@ -216,7 +216,7 @@ class Lavica {
   get hviezdy() { return this.hotovo ? 1 + (this.znicene == 0) + (this.napoveda == 0) : 0; }
   odpovedz(x) { this.u.odpoved(this, x); }
   protokol(texty) { // vráti stav políčok: true správne, false zle, null chýba meranie
-    const r = this.u.protokol.map((p, i) => { const ok = p.spravne(this); if (ok == null || !Number.isFinite(ok)) return null; const x = parseFloat(String(texty[i]).trim().replace(/\s/g, '').replace(',', '.').replace('−', '-')); return Number.isFinite(x) && Math.abs((p.abs ? Math.abs(x) : x) - ok) <= Math.abs(ok) * p.tol; });
+    const r = this.u.protokol.map((p, i) => { const ok = p.spravne(this); if (ok == null || (Array.isArray(ok) ? !ok.length : !Number.isFinite(ok))) return null; const x = parseFloat(String(texty[i]).trim().replace(/\s/g, '').replace(',', '.').replace('−', '-')); return Number.isFinite(x) && [].concat(ok).some(o => Math.abs((p.abs ? Math.abs(x) : x) - o) <= Math.abs(o) * p.tol); }); // viac platných dvojíc bodov dá viac prijateľných hodnôt
     if (r.every(x => x === true) && this.ciele.slice(0, -1).every(Boolean)) this.ciel(this.ciele.length - 1, 'Protokol je správny. Toto by som ti v laboratóriu podpísal.', 'hura');
     else this.povedz(r.includes(null) || r.every(x => x === true) ? 'Najprv dokonči merania, bez nich protokol neposúdim.' : 'Označené hodnoty nesedia s meraním. Skontroluj vzorec a jednotky.', 'pohov');
     return r;

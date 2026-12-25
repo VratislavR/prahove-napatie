@@ -5,8 +5,11 @@ const medzi = (L, a, b) => { const m = L.meranie(); return m?.rezim == 'V' && ((
 const zlozka = (L, n, f) => { let a = 0, b = 0; const N = 2000; for (let i = 0; i < N; i++) { const t = L.v.T * i / N, u = L.v.u(n, t); a += u * Math.sin(2 * Math.PI * f * t); b += u * Math.cos(2 * Math.PI * f * t); } return [Math.hypot(a, b) * 2 / N, a * 2 / N]; };
 const skreslenie = (L, n, f) => Math.hypot(...[2, 3, 4, 5].map(k => zlozka(L, n, f * k)[0])) / zlozka(L, n, f)[0] * 100;
 const uz = (L, n) => L.uzol(n), naKanali = (L, k, n) => !!L.kanal[k] && L.uzol(L.kanal[k]) == n;
+// Vedie z uzla a do uzla b cesta cez rezistory a ampérmetre, ktorá nejde cez iný zdroj?
+const cesta = (L, a, b) => { const q = [L.uzol(a)], bol = new Set(q); while (q.length) { const n = q.shift(); if (n == b) return true; if (n != L.uzol(a) && /^[-+~]/.test(n)) continue; for (const p of L.P) if (!p.zly && /^(R|AM|zat)$/.test(p.def.druh)) for (const [x, y] of [[p.a, p.b], [p.b, p.a]]) if (x == n && !bol.has(y)) { bol.add(y); q.push(y); } } return false; };
 const naraz = (L, x) => { const k = [L.zdroj, JSON.stringify(L.par)].join(); if (L._nk != k) { L._nk = k; L.log = {}; } return Object.assign(L.log, x); }; // čo je známe pri jednom nastavení zdrojov
 const mA = (x, d = 2) => cis(x * 1e3, d) + ' mA', zisk = x => cis(x, x < 20 ? 1 : 0);
+const ZLE_KAN = 'Kanál 1 patrí na vstup (stĺpec 7 dole) a kanál 2 na výstup (stĺpec 19 dole).';
 const GEN = { T: 5e-3, dt: 2.5e-6, okno: 2e-3 };
 
 // Zosilňovač v zapojení so spoločným emitorom. b = t7/t13, e = t12, c = t14/t19, vstup b7, výstup b19.
@@ -40,6 +43,7 @@ Object.assign(ULOHY, {
       const q = tranz(L)[0], d = druh(L, 'LED')[0]; if (!q || !d) return; const ib = L.Ib(q), i = L.I(d), u = L.U(q);
       if (i < 1e-4) return L.povedz(u < 0 ? 'Kolektor je na nižšom napätí ako emitor, tranzistor je otočený.' : 'LED nesvieti. Dostáva báza prúd a je emitor na mínuse?', 'nevie');
       if (ib > .001) L.povedz(`Báza berie ${mA(ib, 1)}. Výstup zvládne najviac 1 mA, zväčši rezistor.`, 'och'); else if (i < .012) L.povedz(`LED svieti slabo, tečie ňou ${mA(i, 1)}. Tranzistor nie je naplno otvorený. Dostáva báza dosť prúdu?`);
+      if (!cesta(L, '~1', q.uz('b'))) return L.povedz('Tranzistor má ovládať výstup 3,3 V. Bázu pripoj cez rezistor k jeho svorke.', 'pohov'); if (Math.abs(L.I(q) / i - 1) > .05) return L.povedz('LED svieti, ale jej prúd netečie cez tranzistor. Takto ju výstup nevypne.', 'nevie');
       if (i < .012) return; L.ciel(0, ib > .001 ? null : 'LED svieti naplno. Over, že tranzistor je v saturácii: odmeraj U<sub>CE</sub>.');
       const m = naPrvku(L, q); if (m != null && u < .2) L.ciel(1, `U<sub>CE</sub> je len ${cis(u * 1e3, 0)} mV, spínač je zopnutý. Ešte over prúd bázy.`);
       if (ib <= .001 && prudZnamy(L, ib)) L.ciel(2, `Báze stačí ${mA(ib)} a tranzistor spína ${mA(i, 1)}.`, 'hura');
@@ -66,27 +70,27 @@ Object.assign(ULOHY, {
     zasobnik: ['w', { k: 'NPN', n: 1 }, 'R100000', { k: 'AM', n: 2 }], priprav: () => ({ r: {} }),
     uvod: 'Odmeraj výstupné charakteristiky a urči h<sub>21</sub> a h<sub>22</sub>. Jeden ampérmeter daj do bázy, druhý do kolektora a voltmeter na U<sub>CE</sub>.',
     ciele: ['Dva body s U_CE = 5 V a rôznym prúdom bázy', 'Dva body s rovnakým prúdom bázy a U_CE líšiacim sa aspoň o 3 V', 'Protokol'],
-    protokol: [{ txt: 'h_21 = ΔI<sub>C</sub>/ΔI<sub>B</sub>', jedn: '', tol: .1, spravne: L => L.st.h21 }, { txt: 'h_22 = ΔI<sub>C</sub>/ΔU<sub>CE</sub>', jedn: 'µS', tol: .2, spravne: L => L.st.h22 }],
+    protokol: [{ txt: 'h_21 = ΔI<sub>C</sub>/ΔI<sub>B</sub>', jedn: '', tol: .1, spravne: L => L.st.h21 || null }, { txt: 'h_22 = ΔI<sub>C</sub>/ΔU<sub>CE</sub>', jedn: 'µS', tol: .2, spravne: L => L.st.h22 || null }],
     napoveda: ['Pre h<sub>21</sub> drž stále U<sub>CE</sub>, pre h<sub>22</sub> drž stály I<sub>B</sub>.', 'h<sub>21</sub> = ΔI<sub>C</sub>/ΔI<sub>B</sub>, h<sub>22</sub> = ΔI<sub>C</sub>/ΔU<sub>CE</sub>', 'Zdroj + nechaj na 5 V a zdroj bázy nastav na 2 V a 3 V. Potom nechaj 3 V a zdroj + zmeň na 11 V. h<sub>22</sub> vyjde rádovo 10 až 50 µS.'],
     panel: L => riadky(['I_B (µA)', 'U_CE (V)', 'I_C (mA)'].map(OBR_SUB), Object.values(L.st.r).map(x => [cis(x.ib * 1e6, 1), cis(x.u), cis(x.ic * 1e3, x.ic < 2e-3 ? 3 : 2)])),
     zaver: 'h<sub>21</sub> je dynamický zosilňovací činiteľ, h<sub>22</sub> sklon výstupnej charakteristiky. Prevrátená hodnota h<sub>22</sub> je výstupný odpor tranzistora.',
     skontroluj(L) {
       const q = tranz(L)[0]; if (!q || naPrvku(L, q) == null) return; const ic = L.I(q), ib = L.Ib(q), u = L.U(q); if (ib < 5e-7 || u < 1 || !prudZnamy(L, ic) || !prudZnamy(L, ib)) return;
-      L.st.r[Math.round(ib * 2e6) + '|' + Math.round(u * 5)] = { ib, ic, u }; const R = Object.values(L.st.r); let a = null, b = null;
-      for (const x of R) for (const y of R) { if (Math.abs(x.u - 5) < .25 && Math.abs(y.u - 5) < .25 && y.ib > x.ib * 1.15 && (!a || y.ib - x.ib > a[1].ib - a[0].ib)) a = [x, y]; if (Math.abs(y.ib / x.ib - 1) < .015 && y.u - x.u >= 3 && (!b || y.u - x.u > b[1].u - b[0].u)) b = [x, y]; }
-      if (a) { L.st.h21 = (a[1].ic - a[0].ic) / (a[1].ib - a[0].ib); L.ciel(0, 'Body pre h<sub>21</sub> máš. Teraz nechaj prúd bázy a zmeň U<sub>CE</sub>.'); } if (b) { L.st.h22 = (b[1].ic - b[0].ic) / (b[1].u - b[0].u) * 1e6; L.ciel(1, 'Body pre h<sub>22</sub> máš.'); }
-      if (!a && !b) L.povedz('Bod je zapísaný v tabuľke. Zmeň jednu veličinu a druhú nechaj stálu.', 'laptop');
+      L.st.r[Math.round(ib * 2e6) + '|' + Math.round(u * 5)] = { ib, ic, u }; const R = Object.values(L.st.r), a = [], b = [];
+      for (const x of R) for (const y of R) { if (Math.abs(x.u - 5) < .25 && Math.abs(y.u - 5) < .25 && y.ib > x.ib * 1.15) a.push((y.ic - x.ic) / (y.ib - x.ib)); if (Math.abs(y.ib / x.ib - 1) < .015 && y.u - x.u >= 3) b.push((y.ic - x.ic) / (y.u - x.u) * 1e6); }
+      if (a.length) { L.st.h21 = a; L.ciel(0, 'Body pre h<sub>21</sub> máš. Teraz nechaj prúd bázy a zmeň U<sub>CE</sub>.'); } if (b.length) { L.st.h22 = b; L.ciel(1, 'Body pre h<sub>22</sub> máš.'); }
+      if (!a.length && !b.length) L.povedz('Bod je zapísaný v tabuľke. Zmeň jednu veličinu a druhú nechaj stálu.', 'laptop');
     }
   },
   'H4a': {
     hlbka: 4, nazov: 'Séria tisíc kusov', zdroj: { typ: 'dc', u: 10 }, zasobnik: ['w', { k: 'Q100', n: 1 }, { k: 'Q300', n: 1 }, 'R200', 'R1000', 'R6800', 'R30000', 'R390000', { k: 'AM', n: 1 }], priprav: () => ({ m: {} }),
     uvod: 'Tisíc výrobkov, tisíc tranzistorov s β od 100 do 300. Prúd kolektora má byť vo všetkých takmer rovnaký. Skús najprv jediný rezistor 390 kΩ do bázy, potom niečo lepšie.',
-    predpoved: ['Ako sa zmení I_C, keď vymeníš tranzistor s β = 100 za kus s β = 300 a bázu napája len jeden rezistor?', ['Takmer vôbec', 'Asi trojnásobne', 'Asi o 20 %']],
+    predpoved: ['Ako sa zmení I_C, keď vymeníš tranzistor s β = 100 za kus s β = 300 a bázu napája len jeden rezistor?', ['Takmer vôbec', 'Asi trojnásobne', 'Asi o 20 %'], 1],
     ciele: ['Oba tranzistory odmerané v obvode, kde sa I_C líši viac ako 1,5-krát', 'Oba tranzistory v obvode, kde sa I_C líši najviac o 25 %'],
     napoveda: ['Čo keby sa pri raste prúdu samo znížilo napätie medzi bázou a emitorom?', 'Rezistor v emitore zavedie zápornú spätnú väzbu. Delič musí dať báze stabilné napätie.', 'Delič 30 kΩ a 6,8 kΩ do bázy, 200 Ω z emitora na mínus, 1 kΩ do kolektora. Prúd I<sub>C</sub> vypočítaš z napätia na 1 kΩ.'],
     zaver: 'Rezistor v emitore prúd sám dorovnáva: keď stúpne, zdvihne emitor a zmenší U<sub>BE</sub>. Preto sa takmer všetky zosilňovače napájajú deličom s R<sub>E</sub>.',
     skontroluj(L) {
-      const q = tranz(L)[0]; if (!q || tranz(L).length > 1) return; const i = L.I(q); if (i < 5e-4 || !prudZnamy(L, i)) return; const m = L.st.m[ohmy(L)] ||= {}; m[q.k] = i; const a = m.Q100, b = m.Q300;
+      const q = tranz(L)[0]; if (!q || tranz(L).length > 1) return; const i = L.I(q); if (i < 5e-4 || !prudZnamy(L, i)) return; if (L.U(q) < 1) return L.povedz('Tranzistor je v saturácii, prúd už neurčuje on, ale kolektorový rezistor. V zosilňovači potrebuješ U<sub>CE</sub> aspoň 1 V.', 'nevie'); const m = L.st.m[ohmy(L)] ||= {}; m[q.k] = i; const a = m.Q100, b = m.Q300;
       if (!a || !b) return L.povedz(`S β = ${q.def.bf} tečie ${mA(i)}. Vymeň tranzistor za druhý kus a nič iné nemeň.`, 'laptop'); const p = Math.max(a, b) / Math.min(a, b);
       if (p > 1.5) L.ciel(0, `Prúd sa zmenil z ${mA(a)} na ${mA(b)}. Takto sa sériovo vyrábať nedá. Navrhni lepšie napájanie bázy.`, 'och'); else if (p <= 1.25) L.ciel(1, `${mA(a)} a ${mA(b)}, rozdiel len ${cis((p - 1) * 100, 0)} %. Obvod znesie každý kus.`, 'hura');
     }
@@ -95,12 +99,12 @@ Object.assign(ULOHY, {
     hlbka: 4, nazov: 'Tranzistor naopak', zdroj: { typ: 'reg', u: 5, max: 5, dalsie: [{ a: '~1', u: L => L.par.ub }] }, svorky: [{ n: '~1', txt: 'zdroj bázy' }], par: [{ k: 'ub', txt: 'Zdroj bázy', jedn: 'V', u: 3, min: 0, max: 5, kroky: [1, .1, .01] }],
     zasobnik: ['w', { k: 'NPN', n: 1 }, 'R100000', { k: 'AM', n: 2 }], priprav: () => ({}),
     uvod: 'Emitor aj kolektor sú typu N. Bude tranzistor fungovať aj naopak? Odmeraj β najprv správne a potom so zameneným emitorom a kolektorom.',
-    predpoved: ['Čo spraví tranzistor so zameneným emitorom a kolektorom?', ['Funguje rovnako, je symetrický', 'Funguje, ale s oveľa menším β', 'Vôbec nevedie']],
+    predpoved: ['Čo spraví tranzistor so zameneným emitorom a kolektorom?', ['Funguje rovnako, je symetrický', 'Funguje, ale s oveľa menším β', 'Vôbec nevedie'], 1],
     ciele: ['Oba prúdy v správnom zapojení, odmerané', 'Oba prúdy po zámene emitora a kolektora, odmerané', 'Protokol'], protokol: [{ txt: 'β v správnom zapojení', jedn: '', tol: .1, spravne: L => L.st.n }, { txt: 'β v opačnom zapojení', jedn: '', tol: .15, spravne: L => L.st.o }],
     napoveda: ['Použi nástroj Otočiť diel, vývody sa prehodia.', 'β je prúd z hlavného zdroja delený prúdom bázy.', 'Ampérmeter medzi + a kolektor, druhý medzi 100 kΩ a bázu. Po otočení vyjde β len asi 4.'],
     zaver: 'Emitor je dotovaný najviac, kolektor najmenej. V opačnom zapojení preto málo dotovaný kolektor posiela do bázy málo elektrónov a β je len niekoľko jednotiek. Zmenili sa roly, nie materiál.',
     skontroluj(L) {
-      const q = tranz(L)[0]; if (!q) return; const ib = L.Ib(q), op = L.U(q) < 0, i = op ? Math.abs(L.I(q) + ib) : L.I(q); if (ib < 1e-6 || !prudZnamy(L, i) || !prudZnamy(L, ib)) return;
+      const q = tranz(L)[0]; if (!q) return; const ib = L.Ib(q), op = L.U(q) < 0, i = op ? Math.abs(L.I(q) + ib) : L.I(q); if (ib < 1e-6 || Math.abs(L.U(q)) < 1 || !prudZnamy(L, i) || !prudZnamy(L, ib)) return;
       if (op) { L.st.o = i / ib; L.ciel(1, 'Prúd je oveľa menší, no tranzistor predsa zosilňuje. Vypočítaj obe β.'); } else { L.st.n = i / ib; L.ciel(0, 'Správne zapojenie je odmerané. Teraz tranzistor otoč.'); }
     }
   },
@@ -134,6 +138,7 @@ Object.assign(ULOHY, {
     skontroluj(L) {
       const q = druh(L, 'fet')[0], z = druh(L, 'zat')[0]; if (!q || !z) return; const i = L.I(q), P = i * L.U(q); if (L.U(q) < 0) return L.povedz('Prúd tečie opačne cez parazitnú diódu, motor beží stále. Otoč tranzistor.', 'nevie'); if (i < .05) return;
       if (i >= .9 && prudZnamy(L, i)) L.ciel(0, `Motor beží, tečie ním ${cis(i)} A. Odmeraj ešte U<sub>DS</sub>.`);
+      if (!cesta(L, '~1', q.uz('g'))) return L.povedz('Hradlo má ovládať budič, pripoj ho k jeho svorke.', 'pohov');
       if (naPrvku(L, q) != null) P <= .2 ? L.ciel(1, `Na tranzistore je ${cis(L.U(q) * 1e3, 0)} mV, strata len ${cis(P, 2)} W.`, 'hura') : L.povedz(`Na tranzistore je ${cis(L.U(q) * 1e3, 0)} mV, mení na teplo ${cis(P, 2)} W. Limit je 0,2 W, čo zmeníš?`, 'och');
     }
   },
@@ -147,26 +152,26 @@ Object.assign(ULOHY, {
     panel: L => riadky(['U_GS (V)', 'U_DS (V)', 'I_D (mA)'].map(OBR_SUB), Object.values(L.st.r).map(x => [cis(x.g), cis(x.u, 1), cis(x.i * 1e3, x.i < 2e-3 ? 3 : 2)])),
     zaver: 'Strmosť hovorí, ako silno hradlo riadi prúd. Výstupný odpor hovorí, ako málo prúd závisí od napätia na kolektore.',
     skontroluj(L) {
-      const q = druh(L, 'fet')[0]; if (!q) return; const i = L.I(q); if (!prudZnamy(L, i) || L.U(q) < .5) return; const g = Math.round(L.par.ug * 100) / 100, u = Math.round(L.zdroj * 10) / 10; L.st.r[g + '|' + u] = { g, u, i };
+      const q = druh(L, 'fet')[0]; if (!q) return; const i = L.I(q); if (!prudZnamy(L, i) || L.U(q) < .5) return; const g = Math.round((L.v.U(q.uz('g')) - L.v.U(q.uz('s'))) * 100) / 100 || 0, u = Math.round(L.U(q) * 5) / 5; if (Math.abs(g - L.par.ug) > .02) return L.povedz('Napätie medzi hradlom a emitorom nie je napätie zdroja hradla. Pripoj hradlo k zdroju a emitor na mínus.', 'nevie'); L.st.r[g + '|' + u] = { g, u, i };
       if (L.st.r['-0.1|10'] && L.st.r['0.1|10']) L.ciel(0, 'Body pre strmosť máš.'); if (L.st.r['0|5'] && L.st.r['0|15']) L.ciel(1, 'Body pre výstupný odpor máš.');
     }
   },
   'H5a': {
     hlbka: 5, nazov: 'Prúdový zdroj z dvoch súčiastok', zdroj: { typ: 'reg', u: 5, max: 20 }, zasobnik: ['w', { k: 'MD', n: 1 }, 'R220', 'R560', 'R1200', { k: 'AM', n: 1 }], podpis: ohmy,
     uvod: 'Z ochudobňovacieho MOSFETu a jedného rezistora postav zdroj prúdu 1 mA, ktorému nezáleží na napätí. Vyskúšaj ho pri 5 V aj pri 20 V.',
-    predpoved: ['Napätie zdroja stúpne z 5 na 20 V. O koľko stúpne prúd tohto zapojenia?', ['Štvornásobne, podľa Ohmovho zákona', 'Asi o 10 %', 'Klesne na nulu']],
+    predpoved: ['Napätie zdroja stúpne z 5 na 20 V. O koľko stúpne prúd tohto zapojenia?', ['Štvornásobne, podľa Ohmovho zákona', 'Asi o 10 %', 'Klesne na nulu'], 1],
     ciele: ['Prúd 0,9 až 1,15 mA pri 5 V, odmeraný', 'Prúd 0,9 až 1,15 mA pri 20 V, odmeraný'],
     napoveda: ['Ako dostaneš na hradlo napätie nižšie, než má emitor, bez ďalšieho zdroja?', 'Úbytok na rezistore v emitore je −U<sub>GS</sub>. Pre 1 mA treba U<sub>GS</sub> = −0,59 V.', '+ → ampérmeter → kolektor, emitor → 560 Ω → mínus, hradlo priamo na mínus.'],
     zaver: 'Keď prúd stúpne, stúpne aj úbytok na rezistore a hradlo tranzistor priškrtí. Takto sa napájajú LED, senzory aj vnútro operačných zosilňovačov.',
     skontroluj(L) {
-      const q = druh(L, 'fet')[0]; if (!q) return; const i = L.I(q); if (i < 1e-5 || !prudZnamy(L, i)) return; const ok = i >= 9e-4 && i <= 1.15e-3, u = L.zdroj;
+      const q = druh(L, 'fet')[0]; if (!q) return; const i = L.I(q); if (L.U(q) < -.5) return L.povedz('Kolektor je na nižšom napätí ako emitor, tranzistor je otočený.', 'nevie'); if (i < 1e-5 || !prudZnamy(L, i)) return; const ok = i >= 9e-4 && i <= 1.15e-3, u = L.zdroj;
       if (!ok) return L.povedz(`Tečie ${mA(i)}, cieľ je 1 mA. ${i > .001 ? 'Úbytok na rezistore má byť väčší.' : 'Rezistor hradlo priveľmi zatvára.'}`); if (Math.abs(u - 5) < .06) L.ciel(0, `${mA(i)} pri 5 V. Teraz zvýš napätie na 20 V.`); if (Math.abs(u - 20) < .06) L.ciel(1, `Štvornásobné napätie a prúd je stále ${mA(i)}.`, 'hura');
     }
   },
   'H5b': {
     hlbka: 5, nazov: 'Ochrana proti prepólovaniu', zdroj: { typ: 'dc', u: L => L.par.pol, }, par: [{ k: 'pol', txt: 'Batéria', jedn: 'V', u: 12, hodnoty: [12, -12] }], zasobnik: ['w', { k: 'Si', n: 1 }, { k: 'PMOS', n: 1 }, { k: 'Z11', n: 1 }], kus: k => k == 'Z11' ? { nazov: 'Spotrebič 1 A', pol: true, citlivy: true } : null,
     uvod: 'Niekto raz vloží batériu opačne. Ochráň spotrebič najprv diódou a potom P-MOSFETom a porovnaj straty. Až potom skús batériu prepólovať.',
-    predpoved: ['Ktorým smerom patrí P-MOSFET do kladnej vetvy, aby chránil proti prepólovaniu?', ['Emitorom k batérii, ako bežný spínač', 'Kolektorom k batérii', 'Na smere nezáleží']],
+    predpoved: ['Ktorým smerom patrí P-MOSFET do kladnej vetvy, aby chránil proti prepólovaniu?', ['Emitorom k batérii, ako bežný spínač', 'Kolektorom k batérii', 'Na smere nezáleží'], 1],
     ciele: ['Úbytok na dióde pri prúde 1 A odmeraný', 'Úbytok na MOSFETe pod 0,1 V, odmeraný', 'Pri prepólovaní je spotrebič s MOSFETom v bezpečí'],
     napoveda: ['V MOSFETe je parazitná dióda. Ktorým smerom vedie pri prepólovaní?', 'Parazitná dióda P-MOSFETu vedie z kolektora do emitora. Pri správnej polarite má viesť, pri opačnej nie.', 'Kolektor (D) na +, emitor (S) na spotrebič, hradlo (G) na mínus. Spotrebič plusom k emitoru.'],
     zaver: 'Dióda pri 1 A premení na teplo asi 0,8 W, MOSFET 0,05 W. Pri zapnutí najprv vedie parazitná dióda, tým vznikne U<sub>GS</sub> a otvorí sa kanál. Pri prepólovaní je hradlo aj emitor na rovnakom napätí a tranzistor ostane zatvorený.',
@@ -174,6 +179,7 @@ Object.assign(ULOHY, {
       const z = druh(L, 'zat')[0], d = druh(L, 'dioda')[0], q = druh(L, 'fet')[0]; if (!z) return; const i = L.I(z), r = L.par.pol < 0;
       if (!r && d && !q && i > .8 && naPrvku(L, d) != null) L.ciel(0, `Na dióde je ${cis(L.U(d))} V, pri 1 A je to ${cis(L.U(d) * i, 1)} W tepla. MOSFET to zvládne lepšie.`);
       if (!r && q && !d && i > .8 && naPrvku(L, q) != null) Math.abs(L.U(q)) < .1 ? L.ciel(1, `Len ${cis(Math.abs(L.U(q)) * 1e3, 0)} mV. Teraz skús batériu prepólovať. Je tranzistor správnym smerom?`) : L.povedz(`Na MOSFETe je ${cis(Math.abs(L.U(q)))} V. Vedie iba parazitná dióda, kanál je zatvorený. Kam patrí hradlo?`);
+      if (r && q && !d && L.ciele[1] && (plusZataze(z) != q.uz('s') || q.uz('d') != '+')) return L.povedz('Spotrebič musí ostať pripojený za tranzistorom, inak skúška nič nedokazuje.', 'pohov');
       if (r && q && !d && Math.abs(i) < 1e-3 && L.ciele[1]) L.ciel(2, 'Batéria je opačne a spotrebičom netečie nič.', 'hura');
     }
   },
@@ -203,7 +209,8 @@ Object.assign(ULOHY, {
     ucivo: { p: 'EPO 06, spätná väzba v emitore', svg: () => OBR.bjt('delič', 'R_C'), html: '<p>Rezistor R<sub>E</sub> stabilizuje pokojový bod, no rovnakým spôsobom potláča aj signál. Kondenzátor C<sub>E</sub> ho pre striedavý signál premostí.</p><p>Záporné znamienko znamená, že výstup je oproti vstupu otočený: keď vstup rastie, napätie kolektora klesá.</p>' },
     zaver: 'Kondenzátor C<sub>E</sub> oddelí dve úlohy rezistora: pre jednosmerný prúd stabilizuje, signálu neprekáža. Zosilnenie stúpne asi štyridsaťkrát.',
     skontroluj(L) {
-      const i = uz(L, 'b7'), o = uz(L, 'b19'); if (!naKanali(L, 1, i) || !(naKanali(L, 2, o) || naKanali(L, 2, uz(L, 't19')))) return; const a = zlozka(L, L.uzol(L.kanal[2]), 1e3)[0] / zlozka(L, i, 1e3)[0], ce = L.P.some(p => p.k == 'C470u' && !p.zly && vedla(p, { a: uz(L, 't12'), b: '-' }));
+      const i = uz(L, 'b7'), o = uz(L, 'b19'); if (!naKanali(L, 1, i) || !(naKanali(L, 2, o) || naKanali(L, 2, uz(L, 't19')))) return L.kanal[1] && L.kanal[2] ? L.povedz(ZLE_KAN) : 0; const pridany = L.P.some(p => p.k == 'C470u' && !p.zly), a = zlozka(L, L.uzol(L.kanal[2]), 1e3)[0] / zlozka(L, i, 1e3)[0], ce = L.P.some(p => p.k == 'C470u' && !p.zly && ['-', '+'].some(b => vedla(p, { a: uz(L, 't12'), b })));
+      if (pridany && !ce) return L.povedz('Kondenzátor nie je paralelne k rezistoru v emitore. Patrí medzi stĺpec 12 a mínus.', 'nevie');
       if (ce) { L.st.s = a; L.ciel(1, 'Výstup vyrástol. Prepni mierku kanála 2 a odčítaj ho. Obe zosilnenia zapíš do protokolu.'); } else { L.st.bez = a; L.ciel(0, 'Odčítaj rozkmit vstupu a výstupu a poznač si ich. Potom pridaj kondenzátor.'); }
     }
   },
@@ -239,25 +246,25 @@ Object.assign(ULOHY, {
   'H6a': {
     hlbka: 6, nazov: 'Presne 45-krát', zdroj: GEN6(.01), svorky: SV6, osc: { cas: 2e-4, zv: [.01, .5] }, start: [...ZOS, ['R180', 'b12.2', 'b16.2', 'RE'], ['C470u', 'b12.4', 'b16.4', 'CE'], ['w', 'b16.0', '-17'], ...ZOS_VYST], zasobnik: ['w', 'R10', 'R15', 'R22', 'R47'],
     uvod: 'Zosilnenie 170 závisí od teploty aj od kusu tranzistora. Medzi emitor (stĺpec 12 hore) a blokovaný rezistor (stĺpec 12 dole) daj najprv drôt a pozri skreslenie. Potom ho nahraď malým rezistorom.',
-    predpoved: ['Čo sa stane so skreslením, keď časť R_E necháš bez kondenzátora?', ['Zväčší sa, lebo výstup je menší', 'Výrazne klesne', 'Nezmení sa']],
+    predpoved: ['Čo sa stane so skreslením, keď časť R_E necháš bez kondenzátora?', ['Zväčší sa, lebo výstup je menší', 'Výrazne klesne', 'Nezmení sa'], 1],
     ciele: ['Skreslenie s drôtom, vstup na kanáli 1 a výstup na kanáli 2', 'Zosilnenie 40 až 50'],
     panel: L => { const s = L.st.x; return s ? `<p>Zosilnenie <b>${zisk(s[0])}</b>, skreslenie <b>${cis(s[1], 1)} %</b></p>` : '<p>Kanál 1 daj na vstup (stĺpec 7 dole) a kanál 2 na výstup (stĺpec 19 dole).</p>'; }, priprav: () => ({}),
     napoveda: ['Neblokovaný rezistor zavedie spätnú väzbu aj pre signál.', 'A ≈ −R<sub>C</sub>/(R<sub>E1</sub> + 1/S), kde 1/S = 26 mV / 5 mA ≈ 5 Ω', '910 Ω / (15 Ω + 5 Ω) ≈ 45. Použi 15 Ω.'],
     zaver: 'Časť zosilnenia sa vymenila za presnosť. Zosilnenie teraz určuje pomer rezistorov, nie tranzistor, a skreslenie kleslo mnohonásobne. Rovnaká myšlienka stojí za operačným zosilňovačom.',
     skontroluj(L) {
-      L.st.x = null; const i = uz(L, 'b7'), o = uz(L, 'b19'); if (!naKanali(L, 1, i) || !naKanali(L, 2, o) || L.I(tranz(L)[0]) < 1e-3) return; const a = zlozka(L, o, 1e3)[0] / zlozka(L, i, 1e3)[0], s = skreslenie(L, o, 1e3); L.st.x = [a, s];
+      L.st.x = null; const i = uz(L, 'b7'), o = uz(L, 'b19'); if (!naKanali(L, 1, i) || !naKanali(L, 2, o)) return L.kanal[1] && L.kanal[2] ? L.povedz(ZLE_KAN) : 0; if (L.I(tranz(L)[0]) < 1e-3) return L.povedz('Tranzistorom netečie prúd. Spoj stĺpec 12 hore so stĺpcom 12 dole.'); const a = zlozka(L, o, 1e3)[0] / zlozka(L, i, 1e3)[0], s = skreslenie(L, o, 1e3); L.st.x = [a, s];
       if (uz(L, 't12') == uz(L, 'b12')) L.ciel(0, `Zosilnenie ${zisk(a)}, no skreslenie ${cis(s, 1)} %. Horná a dolná polvlna nie sú rovnaké.`); else if (a >= 40 && a <= 50) L.ciel(1, `Zosilnenie ${zisk(a)} a skreslenie len ${cis(s, 1)} %.`, 'hura'); else L.povedz(`Zosilnenie je ${zisk(a)}, cieľ je 40 až 50.`);
     }
   },
   'H6b': {
     hlbka: 6, nazov: 'Reproduktor to nezvládne', zdroj: GEN6(.005), svorky: SV6, osc: { cas: 2e-4, zv: [.005, .2] }, start: [...ZOS, ZOS_RE, ZOS_CE], zasobnik: ['w', { k: 'NPN', n: 1 }, 'R220', { k: 'C470u', n: 1 }, { k: 'Z100', n: 1 }],
     uvod: 'Na výstup zosilňovača treba pripojiť záťaž 100 Ω. Najprv ju pripoj cez kondenzátor priamo na kolektor (stĺpec 19). Potom pridaj tranzistor, ktorý zosilňovač od záťaže oddelí.',
-    predpoved: ['Čo sa stane so zosilnením 170, keď na kolektor pripojíš záťaž 100 Ω?', ['Nič, kondenzátor ju oddelí', 'Klesne asi na 18', 'Klesne na polovicu']],
+    predpoved: ['Čo sa stane so zosilnením 170, keď na kolektor pripojíš záťaž 100 Ω?', ['Nič, kondenzátor ju oddelí', 'Klesne asi na 18', 'Klesne na polovicu'], 1],
     ciele: ['Záťaž priamo na kolektore: zosilnenie pod 25, kanál 2 na záťaži', 'Zosilnenie aspoň 120 na záťaži 100 Ω'],
     napoveda: ['Potrebuješ stupeň, ktorý napätie nezosilní, ale dodá prúd.', 'Emitorový sledovač: báza na kolektor prvého tranzistora, kolektor na +, výstup z emitora.', 'Báza druhého tranzistora na stĺpec 19, kolektor na +, emitor cez 220 Ω na mínus. Kondenzátor plusom na emitor, z neho záťaž na mínus. Kanál 1 je na stĺpci 7 dole.'],
     zaver: 'Emitorový sledovač má zosilnenie takmer 1, ale prúd zosilní β-krát. Záťaž 100 Ω sa prvému stupňu javí ako vyše 10 kΩ.',
     skontroluj(L) {
-      const z = druh(L, 'zat')[0], n = z && plusZataze(z), i = uz(L, 'b7'); if (!n || !naKanali(L, 1, i) || !naKanali(L, 2, n)) return; const a = zlozka(L, n, 1e3)[0] / zlozka(L, i, 1e3)[0];
+      const z = druh(L, 'zat')[0], n = z && plusZataze(z), i = uz(L, 'b7'); if (!n || !naKanali(L, 1, i) || !naKanali(L, 2, n)) return n && L.kanal[1] && L.kanal[2] ? L.povedz('Kanál 1 patrí na vstup (stĺpec 7 dole) a kanál 2 na plusový vývod záťaže.') : 0; const a = zlozka(L, n, 1e3)[0] / zlozka(L, i, 1e3)[0];
       if (tranz(L).length < 2) { if (a > 1 && a < 25) L.ciel(0, `Zo 170 ostalo ${zisk(a)}. Kolektorový odpor 1 kΩ záťaž neutiahne.`, 'och'); } else if (a >= 120) L.ciel(1, `Zosilnenie ${zisk(a)} aj so záťažou 100 Ω.`, 'hura'); else L.povedz(`So sledovačom je zosilnenie ${zisk(a)}. Je jeho kolektor na + a tečie ním dosť prúdu?`);
     }
   },
@@ -265,8 +272,8 @@ Object.assign(ULOHY, {
   // ================= 7 diferenčný zosilňovač =================
   '7.1': {
     nazov: 'Hojdačka prúdu', zdroj: { typ: 'dc', u: 12, dalsie: [{ a: '~1', u: L => L.par.u1 / 1e3 }, { a: '~2', u: L => L.par.u2 / 1e3 }, { a: '~4', u: -12 }] }, svorky: SV7, zasobnik: [], kus: izKus, priprav: () => ({}),
-    par: [['u1', 'Vstup 1', 90], ['u2', 'Vstup 2', -30]].map(([k, txt, u]) => ({ k, txt, jedn: 'mV', u, min: -150, max: 150, krok: 1, rad: true })), start: [...PAR, ['R10000', '+3', 't3.0'], ['AM', 't3.3', 't6.3'], ['R10000', '+16', 't15.0'], ['AM', 't15.3', 't12.3'], ['IZ220', 't20.3', 'b20.0']],
-    uvod: 'Dva tranzistory sa delia o spoločný prúd 1 mA. Mení ho len rozdiel vstupných napätí. Zapni zdroj a nájdi rozdiely, pri ktorých sa prúd delí tak, ako treba.',
+    par: [['u1', 'Vstup 1', 40], ['u2', 'Vstup 2', 0]].map(([k, txt, u]) => ({ k, txt, jedn: 'mV', u, min: -150, max: 150, krok: 1, rad: true })), start: [...PAR, ['R10000', '+3', 't3.0'], ['AM', 't3.3', 't6.3'], ['R10000', '+16', 't15.0'], ['AM', 't15.3', 't12.3'], ['IZ220', 't20.3', 'b20.0']],
+    uvod: 'Dva tranzistory sa delia o spoločný prúd 1 mA. Jeho rozdelenie mení len rozdiel vstupných napätí. Zapni zdroj a nájdi rozdiely, pri ktorých sa prúd delí tak, ako treba.',
     ciele: ['Rovnováha: oboma vetvami tečie rovnaký prúd', 'Jedným tranzistorom tečie 73 % prúdu (72 až 74,5 %)', 'Jedným tranzistorom tečie aspoň 97 % prúdu', 'Otázka pod poľom'],
     volby: [{ txt: 'Delenie prúdu je takmer lineárne pri rozdiele vstupov do', moznosti: ['1 V', '100 mV', '10 mV'] }], odpoved(L, [x]) { if (!L.ciele[2]) return L.povedz('Najprv prejdi celý rozsah rozdielov.', 'pohov'); x == '10 mV' ? L.ciel(3, 'Áno. Lineárny je len malý úsek okolo nuly, menší ako U<sub>TB</sub> = 26 mV.', 'hura') : (L.znicene++, L.povedz('Pri 100 mV už takmer všetok prúd tečie jednou stranou, tam lineárny nie je.', 'nevie')); },
     panel: L => { if (!L.v) return '<p>Zapni zdroj a posúvaj vstupy.</p>'; const [a, b] = tranz(L).map(q => L.I(q)), p = a / (a + b) * 100; return `<p>Rozdiel vstupov: <b>${cis(L.par.u1 - L.par.u2, 0)} mV</b></p><div class="delba" role="img" aria-label="Ľavý tranzistor ${cis(p, 0)} %, pravý ${cis(100 - p, 0)} %"><i style="width:${p}%">${cis(p, 1)} %</i><u>${cis(100 - p, 1)} %</u></div>`; },
@@ -285,7 +292,7 @@ Object.assign(ULOHY, {
     ucivo: { p: 'EPO 07, potlačenie súhlasného signálu', svg: () => OBR.graf([x => .967 / (1e4 / (2 * 10 ** x))], { x: [4, 6], y: [0, 200], log: 1, osi: ['r_K (Ω)', 'signál / brum v násobkoch'] }), html: '<p>Pre rozdielový signál je spoločný emitor pokojný bod. Pre spoločný signál sa hýbe a zmenu prúdu brzdí len odpor vetvy r<sub>K</sub>.</p><p>Pomer zosilnení <b>CMRR = A<sub>D</sub>/A<sub>CM</sub></b> preto rastie s r<sub>K</sub>. Prúdový zdroj má veľký r<sub>K</sub> aj pri malom úbytku napätia.</p>' },
     zaver: 'Diferenčný zosilňovač <b>nezosilňuje každé vstupné napätie</b>. Čím lepší je zdroj prúdu v emitoroch, tým menej prejde to, čo majú vstupy spoločné.',
     skontroluj(L) {
-      L.st.x = null; const n = KOL(L).find(n => naKanali(L, 1, n) || naKanali(L, 2, n)), k = L.P.find(p => !p.zly && !p.pevne && p.def.druh != 'w' && vedla(p, { a: uz(L, 't20'), b: uz(L, 'b20') })); if (!n || !k || L.I(tranz(L)[0]) < 1e-5) return; const s = zlozka(L, n, 1e3)[0], b = zlozka(L, n, 50)[0]; L.st.x = [s, b];
+      L.st.x = null; const n = KOL(L).find(n => naKanali(L, 1, n) || naKanali(L, 2, n)), k = L.P.find(p => !p.zly && !p.pevne && p.def.druh != 'w' && vedla(p, { a: uz(L, 't20'), b: uz(L, 'b20') })); if (k?.def.druh == 'IZ' && k.a != uz(L, 't20')) return L.povedz('Prúdový zdroj je obrátený. Šípka má smerovať nadol, k −12 V.', 'nevie'); if (!n || !k || L.I(tranz(L)[0]) < 1e-5) return; const s = zlozka(L, n, 1e3)[0], b = zlozka(L, n, 50)[0]; L.st.x = [s, b];
       if (k.k == 'R11000') return L.ciel(0, `Signál ${cis(s * 1e3, 0)} mV sa stráca v brume ${cis(b * 1e3, 0)} mV. Čím nahradíš rezistor?`, 'och'); s / b >= 50 ? L.ciel(1, `Signál je ${cis(s / b, 0)}-krát väčší ako brum.`, 'hura') : L.povedz(`Signál je ${cis(s / b, 0)}-krát väčší ako brum. Treba aspoň 50-krát, potrebuješ zdroj s väčším výstupným odporom.`);
     }
   },
@@ -297,7 +304,8 @@ Object.assign(ULOHY, {
     ucivo: { p: 'EPO 07, prúdové zrkadlo', svg: () => OBR.zrkadlo(), html: '<p>Prvý tranzistor premení prúd na napätie U<sub>BE</sub>, druhý ho premení späť na rovnaký prúd. Podmienkou sú rovnaké tranzistory pri rovnakej teplote.</p><p>Malú zmenu prúdu s napätím kolektora spôsobuje Earlyho jav.</p>' },
     zaver: 'Záťaž sa zmenšila desaťnásobne a prúd stúpol len o desatinu. Zrkadlo sa správa ako <b>zdroj prúdu</b>, nie ako zdroj napätia.',
     skontroluj(L) {
-      const Q = tranz(L), r = Q.find(q => q.uz('b') == q.uz('c')), q = Q.find(x => x != r && r && x.uz('b') == r.uz('b')), z = druh(L, 'zat').find(p => tecie(L, p)); if (!z) return; if (!q || !r) return L.povedz('Toto ešte nie je zrkadlo. Bázy majú byť spojené a jeden tranzistor má bázu spojenú s kolektorom.'); const i = L.I(q); if (Math.abs(Math.abs(L.I(z)) / i - 1) > .02 || !prudZnamy(L, i)) return;
+      const Q = tranz(L), r = Q.find(q => q.uz('b') == q.uz('c')), q = Q.find(x => x != r && r && x.uz('b') == r.uz('b')), z = druh(L, 'zat').find(p => tecie(L, p)); if (!z) return; if (!q || !r) return L.povedz('Toto ešte nie je zrkadlo. Bázy majú byť spojené a jeden tranzistor má bázu spojenú s kolektorom.'); const i = L.I(q), m = L.meranie(), U = new Set([z.a, z.b, q.uz('c')]); U.delete('+'); if (Math.abs(Math.abs(L.I(z)) / i - 1) > .02) return;
+      const vetva = x => U.has(x.a) || U.has(x.b); if (!prudZnamy(L, i) || !(naPrvku(L, z) != null || druh(L, 'AM').some(vetva) || (m?.rezim == 'mA' && vetva(m)))) return m ? L.povedz('Zmeraj prúd vo vetve so záťažou, nie v tej, ktorá ho nastavuje.') : 0; // napätie na známej záťaži tiež stačí
       if (z.k == 'Z10000') { if (Math.abs(i / 1e-3 - 1) <= .05) { L.st.i = i; L.ciel(0, `Záťažou tečie ${mA(i)}. Vymeň ju za 1 kΩ. Koľko prúdu čakáš?`); } else L.povedz(`Tečie ${mA(i)}, potrebuješ 1 mA. Prúd nastavuje rezistor pri prvom tranzistore.`); } else if (L.ciele[0]) L.ciel(1, `So záťažou 1 kΩ tečie ${mA(i)}, teda len o ${cis((i / L.st.i - 1) * 100, 0)} % viac.`, 'hura');
     }
   },
@@ -311,7 +319,7 @@ Object.assign(ULOHY, {
     napoveda: ['Pre rozdiel nastav napríklad +10 a −10 mV, pre spoločný signál +500 a +500 mV.', 'A<sub>D</sub> = ΔU<sub>o</sub>/ΔU<sub>D</sub>, A<sub>CM</sub> = ΔU<sub>o</sub>/ΔU<sub>CM</sub>', 'Body: (+10; −10), (−10; +10), (+500; +500), (−500; −500). Rozdiel U<sub>D</sub> medzi prvými dvoma je 40 mV. A<sub>D</sub> vyjde asi 90, A<sub>CM</sub> asi 0,45.'],
     zaver: 'S rezistorom v emitoroch je CMRR len okolo 200, teda 46 dB. S prúdovým zdrojom z úlohy 7.2 by stúpol na tisíce.',
     skontroluj(L) {
-      const o = uz(L, 't12'); if (medzi(L, o, '-') == null) return; const { u1: a, u2: b } = L.par; L.st.r[a + '|' + b] = { a, b, o: L.v.U(o) }; const R = Object.values(L.st.r), d = R.filter(x => x.a == -x.b && Math.abs(x.a) <= 10).sort((x, y) => x.a - y.a), s = R.filter(x => x.a == x.b).sort((x, y) => x.a - y.a);
+      const o = uz(L, 't12'); if (medzi(L, uz(L, 't6'), '-') != null) return L.povedz('Toto je ľavý kolektor. Meraj na pravom, teda na stĺpci 15.'); if (medzi(L, o, '-') == null) return; const { u1: a, u2: b } = L.par; L.st.r[a + '|' + b] = { a, b, o: L.v.U(o) }; const R = Object.values(L.st.r), d = R.filter(x => x.a == -x.b && Math.abs(x.a) <= 10).sort((x, y) => x.a - y.a), s = R.filter(x => x.a == x.b).sort((x, y) => x.a - y.a);
       if (d.length > 1 && d.at(-1).a - d[0].a >= 5) { L.st.ad = Math.abs((d.at(-1).o - d[0].o) / (d.at(-1).a - d[0].a) / 2 * 1e3); L.ciel(0, 'Rozdielové body máš. Teraz nastav na oba vstupy rovnaké napätie.'); } if (s.length > 1 && s.at(-1).a - s[0].a >= 1000) { L.st.ac = Math.abs((s.at(-1).o - s[0].o) / (s.at(-1).a - s[0].a) * 1e3); L.ciel(1, 'Aj spoločné body máš. Doplň protokol.'); }
     }
   },
@@ -319,7 +327,7 @@ Object.assign(ULOHY, {
     hlbka: 7, nazov: 'Teplé zrkadlo', zdroj: { typ: 'dc', u: 12 }, zasobnik: ['w', 'R100', 'R220', 'R1000'], kus: (k, st, par, meno) => k == 'NPN' ? { va: 1000, is: meno == 'T2' ? 1.47e-14 : 1e-14 } : null, priprav: () => ({}),
     start: [['R11000', '+5', 't5.0'], ['AM', 't5.3', 't8.3'], ['w', 't8.4', 't9.4'], ['NPN', '!t8.2', null, 'T1'], ['w', 't9.3', 't15.3'], ['NPN', 't14.2', null, 'T2'], ['AM', 't20.3', 't16.3'], ['Z4700', '+20', 't20.0']],
     uvod: 'Pravý tranzistor je o 5 °C teplejší ako ľavý. Spoj oba emitory (stĺpce 10 a 14) s mínusom najprv drôtmi a porovnaj ampérmetre. Potom do oboch emitorov skús rezistory.',
-    predpoved: ['O koľko sa budú prúdy líšiť pri rozdiele teplôt 5 °C?', ['Asi o 2 %', 'Asi o 10 %', 'Asi o 50 %']],
+    predpoved: ['O koľko sa budú prúdy líšiť pri rozdiele teplôt 5 °C?', ['Asi o 2 %', 'Asi o 10 %', 'Asi o 50 %'], 2],
     ciele: ['Chyba zrkadla s drôtmi v emitoroch, viac ako 40 %', 'Chyba najviac 5 % a úbytok na rezistore najviac 0,5 V'],
     panel: L => { const [a, b] = tranz(L).map(q => L.I(q)); return L.v && a > 1e-5 ? `<p>Prúd vpravo je o <b>${cis((b / a - 1) * 100, 1)} %</b> väčší ako vľavo.</p>` : '<p>Uzavri obvod emitorov na mínus a zapni zdroj.</p>'; },
     napoveda: ['Teplejší tranzistor potrebuje na rovnaký prúd menšie U<sub>BE</sub>, asi o 2 mV na stupeň.', 'Chyba s rezistorom ≈ ΔU<sub>BE</sub> / (U<sub>TB</sub> + I · R<sub>E</sub>)', 'Do oboch emitorov daj 220 Ω: chyba 4 %, úbytok 0,22 V. 100 Ω nestačí a 1 kΩ stojí 1 V.'],
@@ -334,7 +342,7 @@ Object.assign(ULOHY, {
     hlbka: 7, nazov: 'Zosilňovač bez rezistora', zdroj: { typ: 'gen', u: 12, dalsie: [{ a: '~1', u: () => sin(1e-4, 1e3) }, { a: '~2', u: () => sin(-1e-4, 1e3) }, { a: '~4', u: -12 }], cas: () => ({ T: 2e-3, dt: 4e-6, okno: 2e-3 }) }, svorky: SV7, osc: { cas: 2e-4, zv: [.005, .005], ac: true }, start: [...PAR, ['IZ220', 't20.3', 'b20.0']], kus: izKus, priprav: () => ({}),
     zasobnik: ['w', { k: 'R10000', n: 2 }, { k: 'PNP', n: 2 }],
     uvod: 'Vstupný rozdiel má len 0,2 mV. Najprv daj do oboch kolektorov (stĺpce 6 a 12) rezistory 10 kΩ na + a pozri výstup na stĺpci 12. Potom ich nahraď prúdovým zrkadlom z tranzistorov PNP.',
-    predpoved: ['Čím nahradiť kolektorový rezistor, aby bolo zosilnenie čo najväčšie, ale úbytok napätia malý?', ['Ešte väčším rezistorom', 'Prúdovým zdrojom, ktorý má veľký dynamický odpor', 'Drôtom']],
+    predpoved: ['Čím nahradiť kolektorový rezistor, aby bolo zosilnenie čo najväčšie, ale úbytok napätia malý?', ['Ešte väčším rezistorom', 'Prúdovým zdrojom, ktorý má veľký dynamický odpor', 'Drôtom'], 1],
     ciele: ['Zosilnenie s rezistormi 10 kΩ, výstup na osciloskope', 'Zosilnenie aspoň 1500 s prúdovým zrkadlom'],
     panel: L => L.st.x ? `<p>Zosilnenie rozdielu vstupov: <b>${zisk(L.st.x)}</b></p>` : '<p>Pripoj kanál na pravý kolektor, stĺpec 12.</p>',
     napoveda: ['Zosilnenie je strmosť krát odpor v kolektore. Čo má veľký odpor pre zmeny, no malý úbytok?', 'A = S · (r<sub>o1</sub> ‖ r<sub>o2</sub>), kde r<sub>o</sub> = 100 V / 0,5 mA = 200 kΩ', 'Emitory oboch PNP na +, bázy spolu a na kolektor stĺpca 6, kde je aj kolektor prvého PNP. Kolektor druhého PNP na stĺpec 12. Zmeň mierku kanála na 0,2 V.'],
@@ -355,7 +363,7 @@ Object.assign(ULOHY, {
     ucivo: { p: 'EPO 08, invertujúci zosilňovač', svg: () => OBR.oz('R1', 'R2'), html: '<p>Operačný zosilňovač drží oba vstupy na rovnakom napätí, kým má zápornú spätnú väzbu a výstup nie je na doraz. Vývod 2 je preto <b>virtuálna nula</b> a prúd z R1 musí celý tiecť cez R2.</p><p>Z toho vyplýva <b>A = −R2/R1</b>.</p>' },
     zaver: 'Operačný zosilňovač <b>nedá akékoľvek napätie</b>. Pri napájaní ±15 V sa výstup zastaví asi na ±13,5 V.',
     skontroluj(L) {
-      const O = vystupOZ(L), n = O?.find(n => naKanali(L, 2, n)); if (!n) return; const [, s] = zlozka(L, n, 1e3), A = s / L.par.a, [lo, hi] = rozkmit(L, n), orez = hi > 13.3 || lo < -13.3, ciel = L.ciele[0] ? -5 : -2;
+      const O = vystupOZ(L), n = O?.find(n => naKanali(L, 2, n)); if (!n) return O?.some(n => naKanali(L, 1, n)) ? L.povedz('Výstup je na kanáli 1. S predlohou sa porovnáva kanál 2.') : 0; const [, s] = zlozka(L, n, 1e3), A = s / L.par.a, [lo, hi] = rozkmit(L, n), orez = hi > 13.3 || lo < -13.3, ciel = L.ciele[0] ? -5 : -2;
       if (orez) { if (L.ciele[1] && hi > 13.3 && lo < -13.3 && Math.abs(A) > .5) return L.ciel(2, 'Výstup narazil na ±13,5 V, viac napájanie nedovolí.', 'hura'); return Math.abs(A) < .3 || Math.abs(hi - lo) < 1 ? L.povedz('Výstup je stále na doraz. Je spätná väzba z výstupu na vývod 2 a vývod 3 na zemi?', 'nevie') : L.povedz('Výstup je orezaný. Zmenši amplitúdu vstupu.'); }
       if (Math.abs(A / ciel - 1) <= .03) { L.ciele[0] ? L.ciel(1, 'Aj druhá predloha sedí. Teraz zvyšuj amplitúdu vstupu, kým sa výstup neoreže.') : L.ciel(0, 'Prvá predloha sedí. Predloha sa zmenila, teraz má zosilnenie −5.'); } else if (Math.abs(A) > .05) L.povedz(A > 0 ? `Zosilnenie je +${cis(A, 1)}, výstup nie je otočený. Predloha je opačná ako vstup.` : `Zosilnenie je ${cis(A, 1)}, predloha má ${ciel}.`.replace('-', '−'));
     }
@@ -376,13 +384,13 @@ Object.assign(ULOHY, {
     nazov: 'Väzba na druhú stranu', zdroj: { typ: 'gen', u: 15, dalsie: OZ8(() => t => 3 * Math.sin(628.3185 * t) + .2 * Math.sin(14451.33 * t + 3.3) + .15 * Math.sin(23247.79 * t + 5.9) + .15 * Math.sin(32044.25 * t + 6.1)), cas: () => ({ T: .015, dt: 5e-6, okno: .01 }) }, svorky: SV8, osc: { cas: 1e-3, zv: [2, 5] },
     zasobnik: ['w', { k: 'OZ', n: 1 }, 'R10000', 'R100000', 'R1000000'],
     uvod: 'Zo zašumeného sínusu treba spraviť čistý obdĺžnik. Signál priveď na vývod 2 a vývod 3 daj najprv na zem. Pozri si výstup, potom z výstupu na vývod 3 zaveď spätnú väzbu.',
-    ciele: ['Bez spätnej väzby: výstup sa preklápa viac ako dvakrát za periódu', 'So spätnou väzbou: presne dve preklopenia za periódu'], panel: L => (L.st.n != null ? `<p>Preklopení výstupu za periódu: <b>${L.st.n}</b></p>` : '') + PIN, priprav: () => ({}),
+    ciele: ['Bez spätnej väzby: výstup sa preklápa viac ako dvakrát za periódu', 'So spätnou väzbou: presne dve preklopenia za periódu'], panel: L => (L.st.n1 != null ? `<p>Preklopení výstupu za periódu: <b>${L.st.n1}</b></p>` : '') + PIN, priprav: () => ({}),
     napoveda: ['Šum prehodí výstup zakaždým, keď signál prekročí nulu. Čo keby sa hranica po preklopení posunula?', 'Hysterézia je ±13,5 V · R1/(R1 + R2). Má byť väčšia ako šum 0,5 V, no menšia ako signál 3 V.', '10 kΩ z vývodu 3 na zem a 100 kΩ z vývodu 3 na vývod 1. Hranice sú ±1,2 V.'],
     ucivo: { p: 'EPO 08, kladná spätná väzba', svg: () => OBR.graf([u => u < 1.23 ? 13.5 : -13.5, u => u < -1.23 ? 13.5 : -13.5], { x: [-4, 4], y: [-15, 15], osi: ['U_I (V)', 'U_O (V)'], popis: ['vstup rastie', 'vstup klesá'] }), html: '<p>S kladnou spätnou väzbou výstup vždy skončí na jednom z dorazov a zlaté pravidlá neplatia. Prahy preklopenia sú dva, ich vzdialenosť je <b>hysterézia</b>.</p>' },
     zaver: '<b>Zlaté pravidlá platia len pri zápornej spätnej väzbe.</b> S kladnou vznikne preklápací obvod, ktorý drobný šum ignoruje.',
     skontroluj(L) {
-      const O = vystupOZ(L), n = O?.find(n => naKanali(L, 1, n) || naKanali(L, 2, n)); L.st.n = null; if (!n) return; const p = druh(L, 'oz')[0], i = O.indexOf(n) + 1, vb = p.uz('p' + i); let k = 0, z = Math.sign(L.v.u(n, 0)) || 1; for (let j = 1; j <= 4000; j++) { const u = L.v.u(n, L.v.T * j / 4000); if (Math.abs(u) > 5 && Math.sign(u) != z) { k++; z = -z; } } L.st.n = k;
-      const vaz = vb != '-' && L.P.some(q => q.def.druh == 'R' && !q.zly && vedla(q, { a: vb, b: n })); if (!vaz) return k > 2 ? L.ciel(0, `Výstup sa preklopil ${k}-krát namiesto dvakrát. Pri nule ho prehadzuje šum.`, 'och') : k == 0 ? L.povedz('Výstup sa nepreklápa. Je signál na vývode 2 a vývod 3 na zemi?', 'nevie') : 0;
+      const O = vystupOZ(L), n = O?.find(n => naKanali(L, 1, n) || naKanali(L, 2, n)); L.st.n1 = null; if (!n) return; const p = druh(L, 'oz')[0], i = O.indexOf(n) + 1, vb = p.uz('p' + i); let k = 0, z = Math.sign(L.v.u(n, 0)) || 1; for (let j = 1; j <= 4000; j++) { const u = L.v.u(n, L.v.T * j / 4000); if (Math.abs(u) > 5 && Math.sign(u) != z) { k++; z = -z; } } L.st.n1 = k;
+      const vaz = vb != '-' && cesta(L, n, vb); if (!vaz) return k > 2 ? L.ciel(0, `Výstup sa preklopil ${k}-krát namiesto dvakrát. Pri nule ho prehadzuje šum.`, 'och') : k == 0 ? L.povedz('Výstup sa nepreklápa. Je signál na vývode 2 a vývod 3 na zemi?', 'nevie') : 0;
       if (k == 2) L.ciel(1, 'Čistý obdĺžnik, dve preklopenia za periódu.', 'hura'); else L.povedz(k > 2 ? `Ešte ${k} preklopení. Hysterézia je menšia ako šum.` : 'Výstup sa nepreklopí vôbec. Hysterézia je väčšia ako signál.');
     }
   },
@@ -412,7 +420,7 @@ Object.assign(ULOHY, {
     hlbka: 8, nazov: 'Prečo je zo sínusu trojuholník?', zdroj: { typ: 'gen', u: 15, dalsie: OZ8(L => sin(L.par.a, 5e5)), cas: () => ({ T: 16e-6, dt: 5e-9, okno: 4e-6 }) }, svorky: SV8, osc: { cas: 4e-7, zv: [2, 2] }, par: [{ k: 'a', txt: 'Amplitúda vstupu', jedn: 'V', u: 8, min: .5, max: 10, krok: .1, rad: true }],
     start: [['OZ', 'b10.0'], ['w', 't10.0', '+10'], ['w', 'b13.4', '~1.4'], ['w', '~2.2', 'b12.4'], ['w', 'b10.2', 'b11.2'], ['w', 'b10.1', 'b18.1'], ['Z10000', 'b18.3', 'b22.3'], ['w', 'b22.0', '-23']], zasobnik: [], priprav: () => ({}),
     uvod: 'Sledovač má zosilnenie presne 1, a predsa pri 500 kHz nedá na výstup to, čo má na vstupe. Kanál 1 daj na vstup (stĺpec 12 dole), kanál 2 na výstup (stĺpec 18 dole).',
-    predpoved: ['Prečo sa z veľkého sínusu 500 kHz stane trojuholník?', ['Napájanie je príliš nízke', 'Výstup sa nevie meniť rýchlejšie než daný počet voltov za mikrosekundu', 'Zosilňovač má malú šírku pásma']],
+    predpoved: ['Prečo sa z veľkého sínusu 500 kHz stane trojuholník?', ['Napájanie je príliš nízke', 'Výstup sa nevie meniť rýchlejšie než daný počet voltov za mikrosekundu', 'Zosilňovač má malú šírku pásma'], 1],
     ciele: ['Skreslený výstup na osciloskope', 'Najväčšia amplitúda, pri ktorej je výstup ešte neskreslený (±10 %)', 'Protokol'], protokol: [{ txt: 'Rýchlosť prebehu', jedn: 'V/µs', tol: .12, spravne: L => L.ciele[1] ? 13 : null }],
     napoveda: ['Kde sa sínus mení najrýchlejšie a od čoho to závisí?', 'Najväčšia strmosť sínusu je 2π · f · U. Nesmie prekročiť rýchlosť prebehu SR.', 'Hľadaj amplitúdu okolo 4 V. SR = 2π · 500 kHz · 4,1 V = 13 V/µs.'],
     zaver: 'Obmedzenie nie je v zosilnení ani v napájaní, ale v prúde, ktorým sa vnútri nabíja malý kondenzátor. Pri malej amplitúde ten istý obvod prenesie aj vyšší kmitočet.',
@@ -427,7 +435,7 @@ Object.assign(ULOHY, {
     kus: (k, st, par, meno) => { const z = { R1: -1, R2: 1, R3: 1, R4: -1 }[meno]; return z ? { r: kus(k).r * (1 + z * par.tol / 100) } : null; },
     start: [['OZ', 'b10.0'], ['w', 't10.0', '+10'], ['w', 'b13.4', '~1.4'], ['w', '~2.0', 'b7.4'], ['R10000', 'b7.1', 'b11.1', 'R1'], ['R100000', 'b11.2', 'b18.2', 'R2'], ['w', 'b10.4', 'b18.4'], ['w', '~3.4', 'b20.4'], ['R10000', 'b20.3', 'b12.3', 'R3'], ['R100000', 'b12.1', 'b24.1', 'R4'], ['w', 'b24.3', '-25']],
     uvod: 'Rozdielový zosilňovač má zosilniť rozdiel 10 mV desaťkrát a potlačiť brum 1 V, ktorý je na oboch vstupoch. Rezistory majú najhoršiu možnú odchýlku. Ktorú presnosť treba kúpiť, aby brum neprekročil 50 mV?',
-    predpoved: ['Operačný zosilňovač je takmer dokonalý. Odkiaľ sa na výstupe berie brum?', ['Zo zlého napájania', 'Z nepresných pomerov rezistorov', 'Z malého vstupného odporu']],
+    predpoved: ['Operačný zosilňovač je takmer dokonalý. Odkiaľ sa na výstupe berie brum?', ['Zo zlého napájania', 'Z nepresných pomerov rezistorov', 'Z malého vstupného odporu'], 1],
     ciele: ['Brum s rezistormi 5 % na osciloskope (stĺpec 18 dole)', 'Najlacnejšie rezistory s brumom do 50 mV'],
     panel: L => `<p>Cena štyroch rezistorov: <b>${{ 5: '0,04 €', 1: '0,12 €', .1: '2,40 €' }[L.par.tol]}</b>${L.st.x ? `. Na výstupe: signál <b>${cis(L.st.x[0] * 1e3, 0)} mV</b>, brum <b>${cis(L.st.x[1] * 1e3, 1)} mV</b>` : ''}</p>`,
     napoveda: ['Brum sa odčíta úplne len vtedy, keď sú pomery R2/R1 a R4/R3 rovnaké.', 'Najhorší prípad: A<sub>CM</sub> ≈ 4 · δ · A / (1 + A)', 'S 5 % je to 0,2, s 1 % 0,036 a s 0,1 % 0,0036. Pri brume 1 V stačí 1 %.'],

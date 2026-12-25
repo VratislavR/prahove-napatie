@@ -90,7 +90,7 @@ Pred prvým chytením tranzistora si hráč nasadí uzemňovací náramok; bez n
 
 Pri 3,3 V je tranzistor blízko zaškrtenia (viac ako 1,7 A nepustí), preto je odpor väčší, než dáva jednoduchý vzorec. Omyl: „nad U_T je tranzistor úplne zopnutý“.
 
-**Cvičenie 06:** tri výstupné a tri prevodové charakteristiky ochudobňovacieho tranzistora, g_m a r_o.
+**Cvičenie 06:** štyri body v okolí pracovného bodu ochudobňovacieho tranzistora, z nich g_m a r_o. Celé charakteristiky sa merajú v skutočnom laboratóriu.
 
 **Do hĺbky**
 - **Prúdový zdroj z dvoch súčiastok.** Ochudobňovací MOSFET a rezistor v emitore majú dať 0,9 až 1,15 mA pri 5 aj 20 V. **560 Ω dá 1,05 a 1,12 mA**, 220 Ω je priveľa a 1,2 kΩ primálo prúdu. Samotný rezistor by pri rovnakej zmene napätia zmenil prúd štvornásobne.
@@ -143,7 +143,7 @@ Základný obvod: U_CC 10 V, R1 30 kΩ, R2 6,8 kΩ, R_C 1 kΩ, R_E 200 Ω, záť
 
 **8.3 Väzba na druhú stranu.** Zašumený signál (±0,5 V) preklápa komparátor. Hráč pridá kladnú spätnú väzbu: s 10 kΩ / 1 MΩ je hysterézia ±0,13 V a málo, s **10 kΩ / 100 kΩ ±1,2 V** a stačí, s 10 kΩ / 10 kΩ ±6,8 V a signál 3 V už nepreklopí. Omyl: „zlaté pravidlá platia vždy“.
 
-**Cvičenia 09 a 10:** prevodová charakteristika pre zisk 1, 2 a 5; frekvenčná charakteristika pri zisku −110, f_c približne 27 kHz.
+**Cvičenia 09 a 10:** prevodová charakteristika pre zisk −2 vrátane nasýtenia; frekvenčná charakteristika pri zisku −110, f_c približne 27 kHz.
 
 **Do hĺbky**
 - **Prečo je zo sínusu trojuholník?** Nájsť najväčšiu neskreslenú amplitúdu pri 500 kHz: U = SR/(2πf) = 4,1 V. Hráč rozlíši obmedzenie rýchlosťou prebehu od obmedzenia šírkou pásma.
