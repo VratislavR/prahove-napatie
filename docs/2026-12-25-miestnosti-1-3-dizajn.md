@@ -54,14 +54,28 @@ Webová hra pre študentov predmetu Elektronické prvky a obvody (EPO/EPON) na F
 
 - **Nepájivé pole:** 25 stĺpcov, dve päťdierkové polovice, koľajnice + a −. Dierky jedného stĺpca sa po ukázaní zvýraznia.
 - **Osadenie:** vybrať súčiastku, kliknúť na dve dierky. Súčiastka sa dá odobrať a otočiť. Každý krok sa dá vrátiť.
+- **Vypínač:** súčiastky sa menia len pri vypnutom zdroji, rovnako ako v laboratóriu. Pri pokuse o zmenu pod napätím hra zdroj vypne a karikatúra pripomenie prečo. Hroty multimetra sa presúvajú aj pri zapnutom zdroji.
 - **Zásobník:** úloha určuje typy a hodnoty, z každej je dosť kusov.
-- **Multimeter:** dva hroty na ťahanie, režimy V a mA. V režime V má odpor 10 MΩ, v režime mA 1 Ω. Nad 400 mA sa prepáli poistka, vymení sa tlačidlom.
-- **Zdroj:** podľa úlohy batéria 9 V, regulovateľný zdroj 0 až 12 V alebo striedavý zdroj. Vnútorný odpor je vždy 1 Ω.
-- **Osciloskop:** dva kanály proti zemi (koľajnica −), mierky V/dielik a čas/dielik, dva kurzory s odčítaním rozdielu napätia a času. Je len v úlohách 1.2, 1.3, 3.2, 3.3 a v cvičeniach, kde je uvedený.
+- **Multimeter:** dva hroty na ťahanie, režimy V a mA. V režime V má odpor 10 MΩ, v režime mA 1 Ω. Rozsah volí sám: rozlíšenie 0,1 mV do 1 V, inak 10 mV; 1 µA do 2 mA, inak 10 µA. Pri premenlivom napätí ukáže strednú hodnotu. Nad 400 mA sa prepáli poistka, vymení sa tlačidlom.
+- **Zdroj:** podľa úlohy batéria 9 V, regulovateľný zdroj 0 až 12 V s krokom 1 V a jemným krokom 10 mV alebo striedavý zdroj. Striedavý zdroj má vlastné dve svorky, nie je spojený s koľajnicami. Vnútorný odpor je vždy 1 Ω.
+- **Osciloskop:** dva kanály proti zemi (koľajnica −), mierky V/dielik a čas/dielik, posun nuly, väzba DC/AC, dva kurzory s odčítaním rozdielu napätia a času. Periodický priebeh ukazuje ako stojaci obraz, jednorazový dej (1.2) zaznamená v reálnom čase od stlačenia tlačidla. Je len v úlohách 1.2, 1.3, 3.2, 3.3 a v cvičeniach, kde je uvedený.
+- **Uznanie úlohy:** nestačí správne zapojenie. Hráč musí každú požadovanú veličinu naozaj odmerať hrotmi alebo kurzorom; hra meranie zapíše do zoznamu pri stole. Prúd možno určiť aj z úbytku na známom rezistore.
+- **Medze zničenia:**
+
+| Súčiastka | Medza | Následok |
+|---|---|---|
+| LED | 30 mA | zhorí |
+| kremíková a Schottkyho dióda | 3 A | zhorí |
+| Zenerova dióda | nad 250 mW varovanie, úloha sa neuzná; nad 500 mW | zhorí |
+| elektrolyt | opačné napätie nad 1 V | nafúkne sa |
+| poistka multimetra | 400 mA | prepáli sa |
+| zdroj pri skrate drôtom | 3 A | vypne sa, hviezda sa nestráca |
+
+Rezistory sa v prvej verzii neničia.
 - **Klávesnica:** šípky presúvajú výber po dierkach, Enter osadí alebo položí hrot, Delete odoberie.
 - **Mobil:** od šírky 360 px. Pole sa dá priblížiť a posúvať, hrot je pri ťahaní nad prstom.
 
-Značenie je slovenské: U, I, R; dióda má anódu a katódu. Desatinná čiarka. Prahové napätie diódy je `Ut`, teplotné napätie `UTB`, rovnako ako v prednáškach.
+Značenie je slovenské: U, I, R; dióda má anódu a katódu. Desatinná čiarka. Návody označujú prahové napätie `UP` a teplotné `UT`; hra to pri prvom použití spomenie. Prahové napätie diódy je `Ut`, teplotné napätie `UTB`, rovnako ako v prednáškach.
 
 ## 6. Miestnosť 1: Pasívne prvky (prednáška EPO 01)
 
@@ -108,11 +122,11 @@ Užitočný signál 200 Hz ruší 20 kHz. Oba majú amplitúdu 1 V.
 ## 7. Miestnosť 2: PN priechod (prednáška EPO 02)
 
 ### 2.1 Nahliadni dovnútra
-Pohľad do kryštálu namiesto nepájivého poľa. Posuvník napätia od −5 do +0,75 V a prepínač teploty 0, 27 a 60 °C.
+Pohľad do kryštálu namiesto nepájivého poľa. Posuvník napätia od −5 do +0,75 V, prepínač teploty 0, 27 a 60 °C a prepínač „drž napätie / drž prúd 1 mA“.
 - **Priebeh:** karikatúra položí tri otázky „čo sa stane, keď…“. Hráč najprv zvolí predpoveď, až potom sa posuvník odomkne.
   1. Zvýšim napätie v priepustnom smere: ochudobnená oblasť sa zúži a prúd rastie.
   2. Otočím polaritu: oblasť sa rozšíri a prúd je takmer nulový.
-  3. Zohrejem diódu pri rovnakom prúde: napätie klesne asi o 2 mV na každý stupeň.
+  3. Zohrejem diódu a držím prúd 1 mA: napätie klesne asi o 2 mV na každý stupeň (0 °C 0,70 V; 27 °C 0,65 V; 60 °C 0,60 V). Pri držanom napätí naopak prudko vzrastie prúd.
 - **Splnené:** všetky tri javy vyvolané posuvníkom. Zlá predpoveď neberie hviezdu.
 - **Omyl:** „dióda sa pri 0,7 V skokovo zapne“.
 
@@ -139,7 +153,7 @@ Päť diód, z toho jedna skratovaná a jedna prerušená, v náhodnom poradí.
 - **Omyl:** „9 V na dióde znamená poruchu“; najprv ju treba otočiť.
 
 ### Extra: cvičenie 03, prvá časť
-VA charakteristika oboch diód od 0,01 do 10 mA. Študent určí R_st = U/I a r_d = ΔU/ΔI pri 10 mA.
+VA charakteristika oboch diód v bodoch 0,01, 0,1, 1, 10 a 12 mA, sériový rezistor 820 Ω (bod 0,01 mA s odchýlkou ±20 %, ostatné ±10 %). Študent určí R_st = U/I pri 10 mA a r_d = ΔU/ΔI medzi 10 a 12 mA, tak ako v návode. Očakávané r_d je 2,4 Ω.
 
 ## 8. Miestnosť 3: Diódy v obvode (prednáška EPO 03)
 
@@ -174,33 +188,35 @@ Zapína sa pri prechode napätia nulou a s vybitým kondenzátorom. Medza 3 A pa
 ### 3.4 Skrotiť napätie
 Zenerova dióda 5,1 V má udržať napätie pri vstupe 9 až 12 V. Záťaž 1 kΩ sa môže odpojiť.
 - **Zásobník:** 100 Ω, 220 Ω, 330 Ω, 1 kΩ, Zenerova dióda, záťaž, regulovateľný zdroj.
-- **Splnené:** pri 9 V so záťažou tečie diódou aspoň 5 mA, pri 12 V bez záťaže má výkon najviac 250 mW. Hráč musí vyskúšať oba krajné stavy.
+- **Splnené:** pri 9 V so záťažou tečie diódou aspoň 5 mA, pri 12 V bez záťaže má výkon najviac 250 mW. Hráč musí v oboch krajných stavoch odmerať prúd diódou.
 
 | R_P | I_Z pri 9 V | Výkon pri 12 V bez záťaže | Záver |
 |---|---|---|---|
-| 100 Ω | 33,9 mA | 352 mW | prehriata |
-| 220 Ω | 12,6 mA | 160 mW | vyhovuje |
-| 330 Ω | 6,7 mA | 107 mW | vyhovuje |
+| 100 Ω | 33,5 mA | 348 mW | varovanie, nevyhovuje |
+| 220 Ω | 12,5 mA | 159 mW | vyhovuje |
+| 330 Ω | 6,7 mA | 106 mW | vyhovuje |
 | 1 kΩ | nestabilizuje | 35 mW | pri 9 V nevedie |
 
-- **Chyba s následkom:** otočená Zenerova dióda drží len asi 0,7 V.
+- **Chyba s následkom:** otočená Zenerova dióda drží len asi 0,7 V. Bez R_P tečie niekoľko ampérov a dióda zhorí.
 - **Omyl:** „Zenerova dióda stabilizuje aj bez predradného rezistora“.
 
 ### Extra: cvičenia 03 (druhá časť) a 04
-1. Jednocestný usmerňovač 60 Hz, amplitúda 3 V, záťaž 10 kΩ: porovnať výstup bez kondenzátora a s 1, 10 a 47 µF a vypočítať zvlnenie r = U_Z/U_DC · 100 %.
-2. Stabilizátor z 3.4 s R_P 220 Ω: pri zmene vstupu z 9 na 12 V určiť činiteľ stabilizácie k_st.
+1. Jednocestný usmerňovač 60 Hz, amplitúda 3 V, záťaž 10 kΩ: porovnať výstup bez kondenzátora a s 1, 10 a 47 µF a vypočítať faktor filtrácie r = U_Z/U_DC · 100 %, kde U_Z = U_max − U_min a U_DC = (U_max + U_min)/2, tak ako v návode.
+2. Stabilizátor z 3.4 s R_P 220 Ω: pri zmene vstupu z 9 na 12 V určiť činiteľ stabilizácie v relatívnom tvare z návodu, k_st = (ΔU_I/U_I)/(ΔU_O/U_O). Záťaž 1 kΩ. Model dáva 5,17 a 5,30 V, teda k_st asi 12 (k stredným hodnotám) až 13 (k začiatočným); hra uzná 11 až 14.
 
 Hodnoty záťaže a kondenzátorov návody neuvádzajú, sú zvolené pre hru.
 
+**Odznak Laborant** (všetky miestnosti): hráč vyplní krátky protokol s nameranými a vypočítanými hodnotami. Hra ich porovná s hodnotou z modelu pre body, ktoré si hráč naozaj nastavil, odchýlka ±10 %, ak úloha neuvádza inú. Zlé políčko označí a dovolí opraviť.
+
 ## 9. Testy pri tabuli
 
-Aspoň 15 otázok na miestnosť. Približne tretina výpočet s náhodnými číslami, tretina čítanie schémy alebo grafu, tretina porozumenie. Po odpovedi nasleduje vysvetlenie, pri nesprávnej aj prečo je zvolená možnosť lákavá. Otázky sú vlastné; podklady slúžia ako zdroj tém. Opravené verzie miest, kde sú v podkladoch chyby, potvrdí autor.
+Aspoň 15 otázok na miestnosť. Približne tretina výpočet s náhodnými číslami, tretina čítanie schémy alebo grafu, tretina porozumenie. Po odpovedi nasleduje vysvetlenie, pri nesprávnej aj prečo je zvolená možnosť lákavá. Otázky sú vlastné; podklady slúžia ako zdroj tém. Opravené verzie miest, kde sú v podkladoch chyby, sú v `docs/chyby-v-podkladoch.md` a potvrdí ich autor.
 
 ## 10. Simulácia a presnosť
 
 - Uzlová analýza s Newtonovou metódou zo skice D, doplnená o časový krok pre kondenzátory a striedavý zdroj.
-- Kremíková dióda: I_S = 10⁻¹⁴ A, U_TB = 25,85 mV. Schottkyho: I_S = 10⁻⁸ A. LED: úbytok 2,0 V pri 12 mA. Teplotu mení len úloha 2.1, zvyšok je pri 27 °C.
-- Zenerova dióda: 5,1 V, v prieraze zanedbateľný dynamický odpor v hlavnej úlohe; v cvičení 04 má r_Z = 10 Ω, inak by k_st vyšiel nekonečný.
+- Kremíková dióda: I_S = 10⁻¹⁴ A, U_TB = 25,85 mV. Schottkyho: I_S = 10⁻⁸ A. LED: úbytok 2,0 V pri 12 mA. Teplotu mení len úloha 2.1, zvyšok je pri 27 °C. Pri zmene teploty sa mení aj I_S: I_S(T) = I_S(300 K)·(T/300)³·exp[−(E_g/k)(1/T − 1/300)], E_g = 1,12 eV; bez toho by napätie s teplotou rástlo.
+- Zenerova dióda: 5,1 V, v prieraze zanedbateľný dynamický odpor v hlavnej úlohe; v cvičení 04 má r_Z = 10 Ω a 5,1 V pri 5 mA, inak by k_st vyšiel nekonečný.
 - Zjednodušenia sú v hre vypísané na jednom mieste, „Ako presná je hra“.
 
 ## 11. Technické rozhodnutia
