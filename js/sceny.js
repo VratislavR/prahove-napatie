@@ -19,7 +19,7 @@ const SCENY = {
       if (volba == null) { d.innerHTML = `<b>${o[0]}</b><div class="skup"></div>`; o[1].forEach((m, i) => { const b = document.createElement('button'); b.textContent = m; b.onclick = () => { volba = i; L.povedz((i == o[2] ? 'Dobrý odhad. ' : 'Uvidíme, či máš pravdu. ') + o[3]); otazka(); krok != 2 && ((drz = 'U'), (C = 27)); kresli(); zmena(); }; d.lastChild.append(b); }); }
       else d.innerHTML = `<b>${o[0]}</b><p>Tvoj odhad: ${o[1][volba]}. ${o[3]}</p>`;
     };
-    const splnil = (i, s) => { const dobre = volba == OT[i][2]; volba = null; krok++; L.ciel(i, (dobre ? 'Odhadol si to správne. ' : 'Odhad nesedel, ale teraz to vieš. ').replace('Odhadol si to správne', 'Tvoj odhad bol správny') + s, dobre ? 'rad' : 'napad'); otazka(); zmena(); };
+    const splnil = (i, s) => { const dobre = volba == OT[i][2]; volba = null; krok++; L.ciel(i, (dobre ? 'Tvoj odhad bol správny. ' : 'Odhad nesedel, ale teraz to vieš. ') + s, dobre ? 'rad' : 'napad'); otazka(); zmena(); };
     const skus = () => {
       if (volba != null) {
         if (krok == 0 && U >= .65 && drz == 'U') splnil(0, `Pri 0,55 V tieklo asi ${Lavica.prud(1e-14 * Math.exp(.55 / UTB))}, pri 0,65 V už ${Lavica.prud(1e-14 * Math.exp(.65 / UTB))}. Žiadny skok, len strmý rast.`);
@@ -68,7 +68,7 @@ const SCENY = {
     el.querySelector('#misie').onclick = () => {
       const g = el.querySelector('canvas').getContext('2d'); let ok = 0; g.clearRect(0, 0, 500, 200); for (let i = 0; i < 1000; i++) { const d = Math.random() < R(); ok += d; g.fillStyle = d ? '#2f7d4f' : '#c8322b'; const x = i % 50 * 10, y = Math.floor(i / 50) * 10; d ? g.fillRect(x + 1, y + 1, 8, 8) : g.fillRect(x + 1, y + 4, 8, 3); }
       el.querySelector('.vysl').innerHTML = `Uspelo <b>${ok}</b> misií z 1000 (plný štvorec = úspech, čiarka = porucha). Výpočet: <b>${cis(R() * 100, 1)} %</b>.`;
-      if (R() >= .98) L.ciel(0, 'Cieľ splnený štyrmi kusmi. Porovnaj to so zálohou celých družíc.', 'hura'); else L.povedz(`Spoľahlivosť je ${cis(R() * 100, 1)} %, treba 98 %. ${ks() < 4 ? 'Ešte máš voľné kusy.' : 'Kusy si minul všetky, zmeň ich usporiadanie.'.replace('Kusy si minul všetky', 'Všetky kusy sú použité')}`); zmena();
+      if (R() >= .98) L.ciel(0, 'Cieľ splnený štyrmi kusmi. Porovnaj to so zálohou celých družíc.', 'hura'); else L.povedz(`Spoľahlivosť je ${cis(R() * 100, 1)} %, treba 98 %. ${ks() < 4 ? 'Ešte máš voľné kusy.' : 'Všetky kusy sú použité, zmeň ich usporiadanie.'}`); zmena();
     };
     kresli();
   },
@@ -77,7 +77,7 @@ const SCENY = {
     el.innerHTML = `<div class="skup" role="group" aria-label="Prúdový zdroj"><button data-i="1e-3">1 mA</button><button data-i="1e-4">0,1 mA</button></div><div class="lcd" aria-live="polite"></div><p>k/q = 86,17 µV/K, ln 10 = 2,303</p><form><label>Teplota komory v °C <input type="text" inputmode="decimal" autocomplete="off" size="6"></label> <button class="hlavne">Skontrolovať</button></form>`;
     const kresli = () => { el.querySelector('.lcd').textContent = cis(U(I) * 1e3, 1) + ' mV'; el.querySelectorAll('[data-i]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.i == I)); };
     el.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { I = +b.dataset.i; kresli(); });
-    el.querySelector('form').onsubmit = e => { e.preventDefault(); const x = parseFloat(el.querySelector('input').value.replace(',', '.').replace('−', '-')); if (Math.abs(x - L.st.T) <= 2) L.ciel(0, `Áno, v komore je ${L.st.T} °C. Saturačný prúd si vôbec nepotreboval.`.replace('si vôbec nepotreboval', 'vôbec netreba poznať'), 'hura'); else L.povedz(Math.abs(x - T) <= 2 ? 'To je v kelvinoch, odčítaj 273,15.' : Number.isFinite(x) ? 'Nesedí. Odčítaj obe napätia a rozdiel vydeľ hodnotou 0,1984 mV/K.' : 'Zadaj číslo.'); zmena(); };
+    el.querySelector('form').onsubmit = e => { e.preventDefault(); const x = parseFloat(el.querySelector('input').value.replace(',', '.').replace('−', '-')); if (Math.abs(x - L.st.T) <= 2) L.ciel(0, `Áno, v komore je ${L.st.T} °C. Saturačný prúd vôbec netreba poznať.`, 'hura'); else L.povedz(Math.abs(x - T) <= 2 ? 'To je v kelvinoch, odčítaj 273,15.' : Number.isFinite(x) ? 'Nesedí. Odčítaj obe napätia a rozdiel vydeľ hodnotou 0,1984 mV/K.' : 'Zadaj číslo.'); zmena(); };
     kresli();
   }
 };

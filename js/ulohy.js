@@ -7,20 +7,23 @@ const naPrvku = (L, p) => { const m = L.meranie(); return m && m.rezim == 'V' &&
 const prudZnamy = (L, I) => {
   I = Math.abs(I); const ok = x => I > 1e-7 && Math.abs(Math.abs(x) - I) < I * .03 + 1e-7, m = L.meranie();
   if (druh(L, 'AM').some(p => ok(L.I(p)))) return true; if (!m) return false;
-  return m.rezim != 'V' ? ok(m.val) : L.P.some(p => p.def.druh == 'R' && !p.zly && vedla(p, m) && ok(L.I(p)));
+  if (m.rezim == 'A') return ok(Math.round(m.val * 100) / 100); // rozsah 10 A ukazuje len stotiny ampéra
+  return m.rezim == 'mA' ? ok(m.val) : L.P.some(p => p.def.druh == 'R' && !p.zly && vedla(p, m) && ok(L.I(p)));
 };
 // Zapíše U a I diódy pri jednom nastavení zdroja, aj keď ich hráč odmeral po sebe. Vráti bod, keď sú známe obe.
 const bod = (L, p) => {
+  if (p.def.t == 'D' && L.U(p) <= 0) return null;
   const k = [p.k, L.zdroj, ohmy(L)].join('|'), z = L.log[k] ||= {}, U = naPrvku(L, p), I = Math.abs(L.I(p));
   if (U != null) z.U = U; if (prudZnamy(L, I)) z.I = I;
   return z.U != null && z.I != null ? z : null;
 };
 const zapisBod = (L, kde, body, z, tol) => { // priradí bod k najbližšiemu predpísanému prúdu
   let naj = null; body.forEach((b, i) => { const o = Math.abs(z.I / b - 1); if (o <= (Array.isArray(tol) ? tol[i] : tol) && (naj == null || o < naj.o)) naj = { b, o }; });
-  if (!naj) return false; const s = kde[naj.b]; if (!s || Math.abs(s.I / naj.b - 1) > naj.o) kde[naj.b] = { U: z.U, I: z.I }; return !s;
+  if (!naj) return false; const s = kde[naj.b]; if (!s || Math.abs(s.I / naj.b - 1) >= naj.o - 1e-9) kde[naj.b] = { U: z.U, I: z.I }; return !s;
 };
 const rozkmit = (L, n) => { let a = 1 / 0, b = -1 / 0; for (let i = 0; i <= 600; i++) { const u = L.v.u(n, L.v.T * i / 600); a = Math.min(a, u); b = Math.max(b, u); } return [a, b]; };
 const kanaly = (L, n) => [1, 2].filter(k => L.kanal[k] && L.uzol(L.kanal[k]) == n);
+const tecie = (L, p) => Math.abs(L.I(p)) > 1e-6;
 const plusZataze = p => p.b == '-' ? p.a : p.a == '-' ? p.b : null;
 const U_ = x => `U<sub>${x}</sub>`, I_ = x => `I<sub>${x}</sub>`, R_ = x => `R<sub>${x}</sub>`;
 const MOSTIK = [['w', '~1.2', 't8.4'], ['w', '~2.2', 't14.4'], ['Si', 't8.0', '+6'], ['Si', 't14.0', '+16'], ['Si', '-10', 't8.2'], ['Si', '-12', 't14.2'], ['w', '+20', 't20.0'], ['Z1000', 't20.3', 't24.3'], ['w', 't24.0', '-24']];
@@ -35,7 +38,7 @@ const ULOHY = {
     ucivo: { p: 'EPO 01, delič napätia', svg: () => OBR.delic('R1', 'R2'), html: `<p>Rovnaký prúd tečie oboma rezistormi, napätie sa teda rozdelí v pomere ich odporov: <b>${U_('O')} = ${U_('N')} · R2 / (R1 + R2)</b>.</p><p>Záťaž sa pripojí paralelne k R2 a jeho odpor zmenší. Aby výstup neklesol, má byť R2 aspoň desaťkrát menší ako záťaž. Príliš malé rezistory však zbytočne vybíjajú batériu.</p>` },
     zaver: 'Delič 20 kΩ / 10 kΩ dá naprázdno tiež 3 V, no so senzorom len 1,8 V. <b>Výstup deliča závisí od záťaže.</b> Dobrý delič je kompromis medzi tvrdosťou a spotrebou.',
     skontroluj(L) {
-      const s = druh(L, 'zat')[0], m = L.meranie();
+      const s = druh(L, 'zat').find(p => tecie(L, p)), m = L.meranie();
       if (!s) {
         if (m?.rezim != 'V' || (m.a != '-' && m.b != '-') || m.a == '+' || m.b == '+' || druh(L, 'R').length < 2) return;
         const u = Math.abs(m.val); if (u >= 2.7 && u <= 3.3) L.ciel(0, `Naprázdno ${cis(u)} V. Teraz vypni zdroj, pripoj senzor k výstupu a odmeraj napätie znova. Zmení sa?`); else if (u > .01) L.povedz(`Na výstupe je ${cis(u)} V, potrebuješ asi 3 V. V akom pomere majú byť rezistory?`); return;
@@ -57,7 +60,7 @@ const ULOHY = {
       const c = druh(L, 'elko').find(p => p.b == '-'); if (!c) return druh(L, 'elko').length && L.povedz('Osciloskop meria voči koľajnici −. Pripoj k nej mínusový vývod kondenzátora.');
       const k = kanaly(L, c.a)[0]; if (!k || c.a == '+' || L.v.u(c.a, 4) < 3) return;
       L.ciel(0, 'Vidíš, ako nabíjanie postupne spomaľuje. Nastav kurzor na 5,7 V a odčítaj čas.');
-      for (const i of [0, 1]) { const q = L.citaj(i); if (q[k] != null && Math.abs(q[k] - 5.7) <= .1) { if (q.t >= .9 && q.t <= 1.1) L.ciel(1, `Presne: ${cis(q.t)} s. Je to práve τ = 10 kΩ · 100 µF a 63 % z 9 V.`, 'hura'); else L.povedz(`5,7 V dosiahne už za ${cis(q.t)} s. Potrebuješ 1 s, zmeň kondenzátor.`.replace('už za', q.t > 1 ? 'až za' : 'už za')); } }
+      for (const i of [0, 1]) { const q = L.citaj(i); if (q[k] != null && Math.abs(q[k] - 5.7) <= .1) { if (q.t >= .9 && q.t <= 1.1) L.ciel(1, `${cis(q.t)} s. Je to práve jedno τ = R · C, za ktoré sa kondenzátor nabije na 63 % z 9 V.`, 'hura'); else L.povedz(`5,7 V dosiahne už za ${cis(q.t)} s. Potrebuješ 1 s, zmeň kondenzátor.`.replace('už za', q.t > 1 ? 'až za' : 'už za')); } }
     }
   },
   '1.3': {
@@ -89,7 +92,8 @@ const ULOHY = {
     volby: [{ txt: 'Schottkyho je', moznosti: ['A', 'B'] }],
     odpoved(L, [x]) { if (!L.ciele[0] || !L.ciele[1]) return L.povedz('Najprv odmeraj obe krivky, hádať netreba.', 'pohov'); if (x == L.st.sch) L.ciel(2, 'Áno. Schottkyho dióda má pri rovnakom prúde asi o 0,36 V menší úbytok.', 'hura'); else { L.znicene++; L.povedz('Naopak. Schottkyho dióda sa otvára skôr, pri 0,2 až 0,3 V.', 'nevie'); } },
     napoveda: ['Čo obmedzí prúd, keď zvýšiš napätie zdroja?', 'Prúd diódou zistíš aj z úbytku na rezistore: I = U<sub>R</sub> / 1 kΩ.', 'Do série daj ampérmeter, 1 kΩ a diódu. Hroty daj na diódu. Pre 0,1 mA skús 0,3 až 0,7 V, pre 1 mA 1,3 až 1,7 V, pre 10 mA okolo 10,5 V.'],
-    ucivo: { p: 'EPO 02, VA charakteristika', svg: () => OBR.graf([u => 1e-14 * Math.exp(u / UTB) * 1e3, u => 1e-8 * Math.exp(u / UTB) * 1e3], { x: [0, .8], y: [0, 12], osi: ['U (V)', 'I (mA)'], popis: ['Si', 'Schottky'] }), html: '<p>Schottkyho dióda má namiesto priechodu PN styk kovu s polovodičom. Otvára sa pri nižšom napätí, v závernom smere však prepúšťa väčší prúd.</p><p><b>Statický odpor</b> R<sub>st</sub> = U/I je sklon spojnice s počiatkom. <b>Dynamický odpor</b> r<sub>d</sub> = ΔU/ΔI ≈ U<sub>TB</sub>/I je sklon dotyčnice.</p>' },
+    ucivo: { p: 'EPO 02, VA charakteristika', svg: () => OBR.graf([u => 1e-14 * Math.exp(u / UTB) * 1e3, u => 1e-8 * Math.exp(u / UTB) * 1e3], { x: [0, .8], y: [0, 12], osi: ['U (V)', 'I (mA)'], popis: ['Si', 'Schottky'] }), html: '<p>Schottkyho dióda má namiesto priechodu PN styk kovu s polovodičom. Otvára sa pri nižšom napätí, v závernom smere však prepúšťa väčší prúd.</p><p><b>Statický odpor</b> R<sub>st</sub> = U/I je sklon spojnice s počiatkom. <b>Dynamický odpor</b> r<sub>d</sub> = ΔU/ΔI ≈ U<sub>TB</sub>/I je sklon dotyčnice.</p><p>Značenie: v prednáškach je prahové napätie U<sub>t</sub> a teplotné U<sub>TB</sub>, v návodoch na cvičenia U<sub>P</sub> a U<sub>T</sub>.</p>' },
+    zaverSvg: () => OBR.graf([u => 1e-14 * Math.exp(u / UTB) * 1e3, u => u / .0714, u => (u - .6883) / .00259], { x: [0, .8], y: [0, 20], osi: ['U (V)', 'I (mA)'], body: [[.7143, 10, 'P']], popis: ['dióda', 'spojnica: R', 'dotyčnica: r'] }),
     zaver: 'Pri 10 mA má kremíková dióda statický odpor 71 Ω, ale dynamický len 2,6 Ω. <b>Nie je to to isté:</b> prvý hovorí o pracovnom bode, druhý o malých zmenách okolo neho.',
     skontroluj(L) {
       ['A', 'B'].forEach((k, i) => { const d = L.P.find(p => p.k == k && !p.zly); if (!d) return; const z = bod(L, d); if (!z) return;
@@ -104,13 +108,13 @@ const ULOHY = {
     uvod: 'V krabičke je päť diód. Jedna je skratovaná, jedna prerušená, ostatné sú dobré. Zapoj ich postupne do série s 1 kΩ a meraj napätie na dióde.',
     ciele: ['Všetkých päť diód odmeraných', 'Diódy správne roztriedené'],
     volby: [1, 2, 3, 4, 5].map(i => ({ txt: 'Dióda ' + i, moznosti: ['dobrá', 'skrat', 'prerušená'] })),
-    odpoved(L, x) { if (!L.ciele[0]) return L.povedz('Ešte si neodmeral všetky diódy.'.replace('neodmeral', 'nemáš odmerané').replace('Ešte si ', 'Ešte '), 'pohov'); if (x.every((v, i) => v == L.st.stav[i])) L.ciel(1, 'Roztriedené bez chyby. Takto sa diódy naozaj skúšajú.', 'hura'); else { L.znicene++; L.povedz('Niečo nesedí. Dióda, na ktorej je 9 V, môže byť len otočená. Skontroluj ju v oboch smeroch.', 'nevie'); } },
+    odpoved(L, x) { if (!L.ciele[0]) return L.povedz('Ešte nemáš odmerané všetky diódy.', 'pohov'); if (x.every((v, i) => v == L.st.stav[i])) L.ciel(1, 'Roztriedené bez chyby. Takto sa diódy naozaj skúšajú.', 'hura'); else { L.znicene++; L.povedz('Niečo nesedí. Dióda, na ktorej je 9 V, môže byť len otočená. Skontroluj ju v oboch smeroch.', 'nevie'); } },
     napoveda: ['Aké napätie čakáš na dobrej dióde v priepustnom smere?', 'Dobrá dióda: 0,7 V jedným smerom, takmer 9 V druhým. Skrat: 0 V v oboch smeroch. Prerušená: takmer 9 V v oboch smeroch.', 'Keď nameriaš 9 V, vyber nástroj Otočiť, klikni na diódu a odmeraj ju znova.'],
     ucivo: { p: 'EPO 02, diagnostika diódy', svg: () => OBR.graf([u => 1e-14 * (Math.exp(u / UTB) - 1) * 1e3], { x: [-1, .8], y: [-2, 12], osi: ['U (V)', 'I (mA)'] }), html: '<p>V závernom smere tečie len nepatrný prúd, preto na rezistore nie je takmer žiadny úbytok a celé napätie zdroja ostane na dióde.</p><p>Rovnako vyzerá aj prerušená dióda. Rozlíši ich až <b>meranie v oboch smeroch</b>.</p>' },
     zaver: '<b>9 V na dióde ešte neznamená poruchu.</b> Môže byť len v závernom smere, preto ju vždy odmeraj aj opačne.',
     skontroluj(L) {
       for (const p of L.P) { const m = /^D(\d)$/.exec(p.k), u = m && naPrvku(L, p); if (!m || u == null || !druh(L, 'R').length) continue;
-        if (Math.abs(L.odber()) < 1e-8 && u < .1) continue; // dióda nie je v obvode
+        if (L.odber() < 1e-6 && u < 5) { L.povedz('Obvodom netečie prúd. Je dióda s rezistorom naozaj zapojená od plusu až k mínusu?', 'nevie'); continue; }
         const smer = L.U(p) >= 0 ? 'p' : 'z'; (L.st.videne[m[1]] ||= {})[smer] = u;
         L.povedz(u > 5 ? `Na dióde ${m[1]} je ${cis(u)} V. Je v závernom smere, alebo prerušená? Otoč ju a uvidíš.` : u > .1 ? `Na dióde ${m[1]} je ${cis(u)} V.` : `Na dióde ${m[1]} nie je takmer žiadne napätie, hoci ňou tečie prúd.`);
         if (Object.keys(L.st.videne).length == 5) L.ciel(0, 'Všetky sú odmerané. Vyplň stav každej diódy a skontroluj ho.'); }
@@ -130,7 +134,7 @@ const ULOHY = {
       if (I < .01 || I > .015) return;
       L.ciel(0, 'Svieti tak, ako má. Teraz odmeraj napätie na LED.', 'hura');
       if (naPrvku(L, d) != null) L.ciel(1, 'Na LED sú približne 2 V. Zvyšných 7 V je na rezistore. Ešte odmeraj prúd.');
-      if (m?.rezim == 'mA' && prudZnamy(L, I)) L.ciel(2, 'Správne, prístroj je v sérii a prúd tečie cez neho.', 'rad');
+      if (m && prudZnamy(L, I)) L.ciel(2, m.rezim == 'V' ? `Dobrý spôsob: prúd vyjde z úbytku na rezistore, ${cis(Math.abs(m.val))} V / 560 Ω. Skús ho odmerať aj ampérmetrom v sérii.` : 'Správne, prístroj je v sérii a prúd tečie cez neho.', 'rad');
     }
   },
   '3.2': {
@@ -159,8 +163,8 @@ const ULOHY = {
     zaver: '<b>Väčší kondenzátor nie je vždy lepší.</b> So 4700 µF by zvlnenie takmer zmizlo, no prúdový náraz vyše 5 A by zničil diódy.',
     skontroluj(L) {
       const c = druh(L, 'elko').find(p => p.a == '+' && p.b == '-'), ks = kanaly(L, '+'); if (!ks.length) return; if (!c) return L.povedz('Bez kondenzátora klesá napätie stokrát za sekundu až k nule.');
+      const [a, b] = rozkmit(L, '+'), dv = b - a; if (a + b < 10) return L.povedz('Na výstupe takmer nič nie je. Skontroluj, či mostík pracuje.', 'nevie');
       L.ciel(0, 'Kondenzátor pracuje. Zapni väzbu AC a zmenši mierku, aby bolo zvlnenie dobre vidieť. Potom ho odčítaj kurzormi.');
-      const [a, b] = rozkmit(L, '+'), dv = b - a;
       for (const k of ks) { const x = L.citaj(0)[k], y = L.citaj(1)[k]; if (x == null || y == null) continue; const d = Math.abs(x - y); if (Math.abs(d - dv) < dv * .15 + .005) { if (dv <= .5) L.ciel(1, `Zvlnenie je ${cis(d)} V a diódy náraz pri zapnutí vydržali.`, 'hura'); else L.povedz(`Zvlnenie je ${cis(d)} V, to je ešte veľa. Čo zmeníš?`); } }
     }
   },
@@ -172,12 +176,13 @@ const ULOHY = {
     ucivo: { p: 'EPO 03, stabilizátor', svg: () => OBR.graf([u => u > -5 ? 0 : (u + 5.05) * 400], { x: [-6, 1], y: [-60, 10], osi: ['U (V)', 'I (mA)'], body: [[-5.1, -20, 'pracovná oblasť']] }), html: '<p>Zenerova dióda drží v prieraze takmer stále napätie. Musí ňou však tiecť aspoň niekoľko mA a nesmie sa prehriať.</p><p>Najmenej prúdu má pri <b>najnižšom vstupe a plnej záťaži</b>, najviac pri <b>najvyššom vstupe bez záťaže</b>. Rezistor R<sub>P</sub> musí vyhovieť obom prípadom.</p>' },
     zaver: '<b>Bez predradného rezistora Zenerova dióda nestabilizuje, ale zhorí.</b> Rozdiel napätí musí niekde ostať a je to práve na R<sub>P</sub>.',
     skontroluj(L) {
-      const d = druh(L, 'zener')[0]; if (!d) return; const I = -L.I(d), P = I * -L.U(d), z = druh(L, 'zat').find(p => vedla(p, { a: d.a, b: d.b })) || druh(L, 'zat').find(p => Math.abs(L.I(p)) > 1e-4), u = L.zdroj;
+      const d = druh(L, 'zener')[0]; if (!d) return; const I = -L.I(d), P = I * -L.U(d), zs = druh(L, 'zat').filter(p => tecie(L, p)), z = zs.find(p => Math.abs(Math.abs(L.U(p)) - Math.abs(L.U(d))) < .15), u = L.zdroj;
       if (L.U(d) > .5) return L.povedz('Dióda je v priepustnom smere a drží len 0,7 až 0,8 V. V stabilizátore pracuje v závernom smere, otoč ju.', 'nevie');
       if (P > .25) L.povedz(`Dióda sa prehrieva, mení na teplo ${cis(P * 1e3, 0)} mW. Limit je 250 mW.`, 'och');
+      if (zs.length && !z) return L.povedz('Záťaž nie je na výstupe stabilizátora. Má mať rovnaké napätie ako Zenerova dióda.', 'nevie');
       if (!prudZnamy(L, I)) return;
       if (z && Math.abs(u - 9) < .06) I >= .005 ? L.ciel(0, `Pri 9 V tečie diódou ${cis(I * 1e3, 1)} mA, stabilizátor má rezervu. Teraz odpoj záťaž a nastav 12 V.`) : L.povedz(`Pri 9 V diódou tečie len ${cis(I * 1e3, 2)} mA. To na stabilizáciu nestačí.`, 'och');
-      if (!druh(L, 'zat').length && Math.abs(u - 12) < .06 && P <= .25) L.ciel(1, `Výkon je ${cis(P * 1e3, 0)} mW, dióda to vydrží.`, 'hura');
+      if (!zs.length && Math.abs(u - 12) < .06 && P <= .25) L.ciel(1, `Výkon je ${cis(P * 1e3, 0)} mW, dióda to vydrží.`, 'hura');
     }
   },
 
@@ -192,13 +197,13 @@ const ULOHY = {
     skontroluj(L) { const p = L.P.find(p => p.k == 'RX'); if (!p) return; const z = bod(L, p); if (!z || z.I < 4.9e-4 || z.I > 9.1e-3) return; const B = L.st.body.RX, k = Math.round(z.I * 2e3) / 2; if (!B[k]) { B[k] = { ...z }; L.povedz(`Zapísané: ${cis(z.U)} V, ${Lavica.prud(z.I)}.`, 'laptop'); } if (Object.keys(B).length >= 5) L.ciel(0, 'Bodov je dosť. Vypočítaj odpor zo sklonu a zapíš ho do protokolu.'); }
   },
   'L1b': {
-    lab: 1, nazov: 'Cvičenie 02: dolná priepust', zdroj: { typ: 'ac', amp: 3, f0: 300, ladit: [100, 1e5] }, osc: { cas: 1e-3, zv: 1 }, zasobnik: ['w', 'R10000', 'C10n'],
+    lab: 1, nazov: 'Cvičenie 02: dolná priepust', zdroj: { typ: 'ac', amp: 3, f0: 300, ladit: [100, 1e5] }, priprav: () => ({}), osc: { cas: 1e-3, zv: 1 }, zasobnik: ['w', 'R10000', 'C10n'],
     uvod: 'Postav dolnú priepust z 10 kΩ a 10 nF. Vstup má amplitúdu 3 V. Nájdi kmitočet, pri ktorom výstup klesne na 2,1 V.',
     ciele: ['Výstup (kanál 2) má amplitúdu 2,1 V a vstup je na kanáli 1', 'Protokol'],
-    protokol: [{ txt: 'Medzný kmitočet', jedn: 'kHz', tol: .05, spravne: L => L.ciele[0] ? 1.5915 : null }, { txt: 'Fázový posun výstupu', jedn: '°', tol: .1, spravne: L => L.ciele[0] ? -45 : null }],
+    protokol: [{ txt: 'Medzný kmitočet', jedn: 'kHz', tol: .1, spravne: L => L.ciele[0] ? L.st.f / 1e3 : null }, { txt: 'Fázový posun výstupu', jedn: '°', tol: .1, spravne: L => L.ciele[0] ? L.st.fi : null }],
     napoveda: ['Čím vyšší kmitočet, tým menší výstup.', 'f<sub>c</sub> = 1/(2πRC), φ = −360° · f · Δt', 'f<sub>c</sub> vyjde 1,59 kHz. Výstup sa oneskorí o osminu periódy, teda −45°.'],
     zaver: '3 V · 0,707 = 2,1 V. Pokles o 3 dB a posun −45° patria vždy k medznému kmitočtu.',
-    skontroluj(L) { const n = L.kanal[2] && L.uzol(L.kanal[2]); if (!n || !kanaly(L, '+').includes(1)) return; const [h] = L.v.H(n), a = Math.hypot(...h) * 3, fi = Math.atan2(h[1], h[0]); if (a < .01) return; if (fi > .05) return L.povedz('Výstup sa vstup predbieha, to je horná priepust. Vymeň R a C.'.replace('sa vstup', 'vstup')); if (a >= 2.05 && a <= 2.19 && n != '+') L.ciel(0, 'Si na medznom kmitočte. Kurzormi odčítaj časový posun a vypočítaj fázu.'); }
+    skontroluj(L) { const n = L.kanal[2] && L.uzol(L.kanal[2]); if (!n || !kanaly(L, '+').includes(1)) return; const [h] = L.v.H(n), a = Math.hypot(...h) * 3, fi = Math.atan2(h[1], h[0]); if (a < .01) return; if (fi > .05) return L.povedz('Výstup vstup predbieha, to je horná priepust. Vymeň R a C.'); if (a >= 2.05 && a <= 2.19 && n != '+') { L.st.f = L.f; L.st.fi = fi * 180 / Math.PI; L.ciel(0, 'Si na medznom kmitočte. Kurzormi odčítaj časový posun a vypočítaj fázu.'); } }
   },
   'L2': {
     lab: 2, nazov: 'Cvičenie 03: charakteristiky diód', zdroj: { typ: 'reg', u: 0, max: 12 }, vach: { body: [1e-5, 1e-4, 1e-3, 1e-2, 1.2e-2], kusy: ['Si', 'Sch'] }, zasobnik: ['w', 'R820', { k: 'Si', n: 1 }, { k: 'Sch', n: 1 }, { k: 'AM', n: 1 }],
@@ -240,7 +245,7 @@ const ULOHY = {
     napoveda: ['Čo sa stane, keď sa pokazí jeden zdroj v prvej družici a vysielač v druhej?', 'Séria: R = R1 · R2. Záloha: F = F1 · F2, kde F = 1 − R.', 'Zálohuj každý diel zvlášť: (1 − 0,1²)² = 98 %. Dve celé družice dajú len 96 %.'],
     zaver: 'Rovnaké štyri kusy, iný výsledok. <b>Záloha jednotlivých dielov</b> (98,0 %) je lepšia ako záloha celej družice (96,4 %), lebo znesie viac kombinácií porúch.' },
   'H2a': { hlbka: 2, nazov: 'Teplomer z obyčajnej diódy', scena: 'teplomer', priprav: r => ({ T: Math.round(5 + r() * 70), q: .3 + 2.7 * r() }), ciele: ['Teplota určená s presnosťou 2 °C'], uvod: 'Dióda je v komore s neznámou teplotou a nepoznáš jej saturačný prúd. Máš dva prúdové zdroje, 1 mA a 0,1 mA, a voltmeter.',
-    predpoved: ['Dá sa teplota určiť, aj keď nepoznáš I_S diódy?', ['Nie, I_S je nutné poznať', 'Áno, z rozdielu dvoch napätí', 'Áno, stačí jedno napätie']],
+    predpoved: ['Dá sa teplota určiť, aj keď nepoznáš saturačný prúd diódy?', ['Nie, saturačný prúd treba poznať', 'Áno, z rozdielu dvoch napätí', 'Áno, stačí jedno napätie']],
     napoveda: ['Napíš si rovnicu diódy pre oba prúdy a odčítaj ich.', 'ΔU = (kT/q) · ln(I1/I2), k/q = 86,17 µV/K', 'T = ΔU / (86,17 µV/K · ln 10) = ΔU / 0,1984 mV. Od výsledku v kelvinoch odčítaj 273,15.'],
     zaver: 'Rozdiel napätí pri dvoch prúdoch závisí iba od teploty a známych konštánt. Presne tak merajú teplotu senzory priamo v procesoroch.' },
   'H2b': {

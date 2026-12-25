@@ -118,3 +118,21 @@ test('stôl: zmena pod napätím, krok späť, skrat drôtom, prázdne pole', ()
   L.spat(); assert.equal(L.P.length, 0); assert.equal(L.pridaj('R100', DIERKY[2], DIERKY.find(h => h != DIERKY[2] && h.n == DIERKY[2].n)), null); assert.ok(p);
 });
 test('žiadna úloha sa nesplní sama na prázdnom stole', () => { for (const id in ULOHY) if (!ULOHY[id].scena) { const L = novy(id); L.zapni(); hroty(L, '+', '-'); kanal(L, 1, '+'); kanal(L, 2, '-'); assert.ok(!L.hotovo, id); } });
+
+// ---- nájdené pri nezávislej kontrole ----
+test('3.3 zhorené diódy: cieľ sa neuzná a pevné diely sa dajú vymeniť', () => {
+  const L = novy('3.3'), c = daj(L, 'C4700u', '+', '-'); L.zapni(); kanal(L, 1, '+'); L.kurzor(0, .3); assert.deepEqual(L.ciele, [false, false]); assert.ok(L.P.some(p => p.skrat));
+  L.odober(c.id); L.P.filter(p => p.zly).forEach(p => L.odober(p.id)); assert.ok(!L.P.some(p => p.zly)); daj(L, 'C220u', '+', '-'); L.zapni(); assert.ok(L.ciele[0]);
+});
+test('2.2 bod sa nezloží z dvoch rôznych obvodov ani zo záverného smeru', () => {
+  const L = novy('2.2', () => .9), d = daj(L, 'A', 't8', 't12'); daj(L, 'R1000', '+', 't8'); L.zdroj = 1.66; L.zapni(); hroty(L, 't8', 't12'); hroty(L, '+', 't8'); daj(L, 'w', 't12', '-'); L.zapni(); assert.deepEqual(L.st.body.A, {});
+  L.otoc(d.id); L.zapni(); hroty(L, 't8', 't12'); hroty(L, '+', 't8'); L.otoc(d.id); L.zapni(); assert.deepEqual(L.st.body.A, {}); hroty(L, 't8', 't12'); assert.ok(Object.values(L.st.body.A)[0].U < .8);
+});
+test('2.3 nezapojená dióda sa nepočíta', () => { const L = novy('2.3'); daj(L, 'R1000', '+', 't8'); daj(L, 'D1', 't8', 't12'); L.zapni(); hroty(L, 't8', 't12'); assert.match(L.sprava, /netečie prúd/); assert.deepEqual(L.st.videne, {}); });
+test('3.4 záťaž na zlom mieste a odpojená záťaž', () => {
+  const L = novy('3.4'); daj(L, 'R330', '+', 't8'); daj(L, 'R220', 't8', 't10'); daj(L, 'ZD', 't12', 't10'); daj(L, 'AM', 't12', '-'); daj(L, 'Z1000', '+', '-'); L.zapni(); assert.ok(!L.ciele[0]);
+  const M = novy('3.4'); daj(M, 'R220', '+', 't8'); daj(M, 'ZD', 't12', 't8'); daj(M, 'AM', 't12', '-'); daj(M, 'Z1000', 't8', 't15'); const w = daj(M, 'w', 't15', '-'); M.zapni(); assert.ok(M.ciele[0]); M.odober(w.id); M.zapni(); M.nastavZdroj(12); assert.ok(M.hotovo);
+});
+test('rozsah 10 A nestačí na miliampéry', () => { const L = novy('3.1'); daj(L, 'R560', '+', 't8'); daj(L, 'LED', 't8', 't12'); L.zapni(); hroty(L, 't12', '-', 'A'); assert.equal(L.displej(), '0,01 A'); assert.ok(!L.ciele[2]); hroty(L, 't12', '-', 'mA'); assert.ok(L.ciele[2]); });
+test('cvičenie 02 prijme kmitočet, ktorý hráč naozaj nastavil', () => { for (const f of [1510, 1690]) { const L = novy('L1b'); daj(L, 'R10000', '+', 't8'); daj(L, 'C10n', 't8', '-'); L.zapni(); kanal(L, 1, '+'); kanal(L, 2, 't8'); L.nastavF(f); assert.deepEqual(L.protokol([String(f / 1000), '-45']), [true, true]); } });
+test('zdvojovač funguje aj v druhom učebnicovom zapojení', () => { const L = novy('H3b'); daj(L, 'C100u', 't8', '~1'); daj(L, 'w', '~2', '-'); daj(L, 'Si', '-', 't8'); daj(L, 'Si', 't8', '+'); daj(L, 'C100u', '+', '-'); L.zapni(); bl(hroty(L, '+', '-'), 18.7); assert.ok(L.ciele[0]); });

@@ -64,15 +64,17 @@ class Lavica {
     }
     while (n in this._kam) n = this._kam[n]; return n;
   }
-  _zmena() { this.historia.push(this.P.map(p => ({ p, h1: p.h1, h2: p.h2, zly: p.zly }))); if (this.on) { this.vypni(); this.povedz('Vypol som zdroj. V laboratóriu sa súčiastky prekladajú iba bez napätia. Keď skončíš, zapni ho.', 'pohov'); } }
+  _zmena() { this.log = {}; for (const p of this.P) p.skrat = false; this.historia.push(this.P.map(p => ({ p, h1: p.h1, h2: p.h2, zly: p.zly }))); if (this.on) { this.vypni(); this.povedz('Vypol som zdroj. V laboratóriu sa súčiastky prekladajú iba bez napätia. Keď skončíš, zapni ho.', 'pohov'); } }
   pridaj(k, h1, h2) {
     if (this.obsadena(h1) || this.obsadena(h2) || this.zostava(k) < 1) return null;
     if (h1.n == h2.n) { this.povedz('Tieto dve dierky sú spojené už vnútri poľa, súčiastka by bola skratovaná. Vyber iný stĺpec.', 'nevie'); return null; }
     this._zmena(); return this._poloz(k, h1, h2);
   }
-  odober(id) { const p = this.P.find(p => p.id == id); if (!p) return; if (p.pevne) { this.povedz('Táto časť obvodu je pevne zapojená, tú nechaj tak.', 'pohov'); return; } this._zmena(); this.P = this.P.filter(q => q != p); }
+  odober(id) { const p = this.P.find(p => p.id == id); if (!p) return;
+    if (p.pevne && p.zly) { this._zmena(); p.zly = false; this.povedz('Zničený diel je vymenený za nový. Skôr než zapneš zdroj, odstráň príčinu.', 'pohov'); return; }
+    if (p.pevne) { this.povedz('Táto časť obvodu je pevne zapojená, tú nechaj tak.', 'pohov'); return; } this._zmena(); this.P = this.P.filter(q => q != p); }
   otoc(id) { const p = this.P.find(p => p.id == id); if (!p || p.pevne) return; this._zmena(); [p.h1, p.h2] = [p.h2, p.h1]; }
-  spat() { const s = this.historia.pop(); if (!s) return; if (this.on) this.vypni(); this.P = s.map(z => Object.assign(z.p, { h1: z.h1, h2: z.h2, zly: z.zly })); }
+  spat() { const s = this.historia.pop(); if (!s) return; this.log = {}; if (this.on) this.vypni(); this.P = s.map(z => Object.assign(z.p, { h1: z.h1, h2: z.h2, zly: z.zly })); }
   zapni() { this.on = true; this.prepocitaj(); }
   vypni() { this.on = false; this.v = null; }
   nastavZdroj(u) { this.zdroj = Math.round(Math.max(this.u.zdroj.min ?? 0, Math.min(this.u.zdroj.max, u)) * 100) / 100; this.prepocitaj(); }
@@ -114,7 +116,8 @@ class Lavica {
       const I = max(e), d = p.def;
       if (d.Imax) skus((p.def.t == 'D' ? (v.casovy ? I : v.I(e)) : I) / d.Imax, { p, I });
       if (d.t == 'Z') { const P = I * Math.abs(v.U(p.a) - v.U(p.b)); skus(P / .5, { p, I, P }); }
-      if (d.druh == 'elko') { const U = v.casovy ? v.Umin(e) : v.U(p.a) - v.U(p.b); skus(-U, { p, I }); }
+      if (d.druh == 'elko') { // striedavý zdroj: krátke prepólovanie pri nábehu elektrolyt znesie, rozhoduje ustálený stav
+        let U = v.casovy ? v.Umin(e) : v.U(p.a) - v.U(p.b); if (this.u.zdroj.typ == 'sin') { U = 0; for (let i = 0; i <= 300; i++) U = Math.min(U, v.u(p.a, v.T * i / 300) - v.u(p.b, v.T * i / 300)); } skus(-U, { p, I }); }
       if (d.Umax) { const e2 = { a: p.a, b: p.b }; let U = 0; for (let t = 0; t <= v.T; t += v.T / 5000) U = Math.max(U, Math.abs(v.u(e2.a, t) - v.u(e2.b, t))); skus(U / d.Umax, { p, I, U }); }
     }
     if (v.meter && this.rezim == 'mA') skus(max(v.meter) / .4, { meter: true, I: max(v.meter) });
@@ -128,13 +131,16 @@ class Lavica {
         this.v = this._ries(); const s = this._skoda(this.v); if (!s) break;
         this.znicene++; this.u.priSkode?.(this, s);
         if (s.meter) { this.poistka = false; this.povedz(`Poistka multimetra je prepálená, tieklo ním ${cis(s.I, 1)} A. V režime prúdu je prístroj takmer skrat, preto patrí iba do série. Vymeň poistku a skús to znova.`, 'och'); }
-        else { s.p.zly = true; this.povedz(ZHORELO[s.p.def.druh](s.I, s.P, s.U) + ' Diel odober a vezmi si nový.', s.p.def.druh == 'elko' ? 'och' : 'smutny'); }
+        else {
+          s.p.zly = true; if (s.I > 1) for (const [p, e] of this.E) if ((this.v.casovy ? this.v.Imax(e) : Math.abs(this.v.I(e))) > 1) p.skrat = true;
+          this.povedz(ZHORELO[s.p.def.druh](s.I, s.P, s.U) + (s.I > 1 && s.p.def.druh == 'dioda' ? ' Cesta veľkého prúdu je vyznačená červenou.' : '') + (s.p.pevne ? ' Zničený diel vymeníš nástrojom Odobrať diel.' : ' Diel odober a vezmi si nový.'), s.p.def.druh == 'elko' ? 'och' : 'smutny'); }
         this.skodaTeraz = true;
       }
       if (this.u.zdroj.typ != 'ac' && (this.v.casovy ? this.v.Imax(this.V) : Math.abs(this.v.I(this.V))) > 3 && !this.skodaTeraz) { this.vypni(); this.povedz('Zdroj sa sám vypol, jeho svorky sú takmer skratované. Prejdi cestu prúdu od plusu k mínusu a nájdi miesto, kde chýba súčiastka.', 'och'); return; }
     }
     const skoda = this.skodaTeraz; this.skodaTeraz = false;
-    if (!skoda) this.u.skontroluj(this);
+    if (skoda) return; if (this.P.some(p => p.zly)) return this.povedz('V obvode je zničený diel. Vymeň ho a až potom meraj.', 'pohov');
+    this.u.skontroluj(this);
   }
   // ---- čo hráč vidí ----
   I(p) { return this.v && !p.zly && this.E.has(p) ? this.v.I(this.E.get(p)) : 0; }
@@ -163,7 +169,7 @@ class Lavica {
   protokol(texty) { // vráti stav políčok: true správne, false zle, null chýba meranie
     const r = this.u.protokol.map((p, i) => { const ok = p.spravne(this); if (ok == null || !Number.isFinite(ok)) return null; const x = parseFloat(String(texty[i]).trim().replace(/\s/g, '').replace(',', '.').replace('−', '-')); return Number.isFinite(x) && Math.abs(x - ok) <= Math.abs(ok) * p.tol; });
     if (r.every(x => x === true) && this.ciele.slice(0, -1).every(Boolean)) this.ciel(this.ciele.length - 1, 'Protokol je správny. Toto by som ti v laboratóriu podpísal.', 'hura');
-    else this.povedz(r.includes(null) || r.every(x => x === true) ? 'Najprv dokonči merania, bez nich protokol neposúdim.' : 'Označené hodnoty nesedia s tým, čo si odmeral. Skontroluj vzorec a jednotky.', 'pohov');
+    else this.povedz(r.includes(null) || r.every(x => x === true) ? 'Najprv dokonči merania, bez nich protokol neposúdim.' : 'Označené hodnoty nesedia s meraním. Skontroluj vzorec a jednotky.', 'pohov');
     return r;
   }
 }

@@ -31,7 +31,7 @@ const Stol = {
     else $('zdrojpanel').textContent = { dc: `Batéria ${cis(L.zdroj, 0)} V`, skok: `Zdroj ${cis(L.zdroj, 0)} V, záznam beží od zapnutia`, sin: `Striedavý zdroj ${z.f} Hz, amplitúda ${z.amp} V${z.plav ? ', svorky ~1 a ~2' : ', na koľajnici +'}`, ac: 'Zdroj signálu na koľajnici +' }[z.typ];
     if (u.osc) this.postavOsc();
     $('volby').hidden = !u.volby; if (u.volby) { $('volby').innerHTML = u.volby.map((v, i) => `<label>${v.txt} <select data-i="${i}">${v.moznosti.map(m => `<option>${m}</option>`).join('')}</select></label>`).join(''); $('volby').append(tlac('Skontrolovať', () => { L.odpovedz([...$('volby').querySelectorAll('select')].map(s => s.value)); this.prekresli(); }, 'hlavne')); }
-    $('protokol').hidden = !u.protokol; if (u.protokol) { $('protokol').innerHTML = '<h3>Protokol</h3>' + u.protokol.map((p, i) => `<label>${p.txt.replace(/_(\w)/, '<sub>$1</sub>')} <span><input type="text" inputmode="decimal" autocomplete="off" size="8" data-i="${i}"> ${p.jedn} <em></em></span></label>`).join('') + '<button class="hlavne">Skontrolovať protokol</button>'; $('protokol').onsubmit = e => { e.preventDefault(); const I = [...$('protokol').querySelectorAll('input')]; L.protokol(I.map(i => i.value)).forEach((s, k) => { I[k].setAttribute('aria-invalid', s === false); I[k].parentNode.querySelector('em').textContent = s === true ? 'správne' : s === false ? 'skontroluj' : 'chýba meranie'; }); this.prekresli(); }; }
+    $('protokol').hidden = !u.protokol; if (u.protokol) { $('protokol').innerHTML = '<h3>Protokol</h3>' + u.protokol.map((p, i) => `<label><span>${p.txt.replace(/_(\w+)/, '<sub>$1</sub>')}</span> <span><input type="text" inputmode="decimal" autocomplete="off" size="8" data-i="${i}"> ${p.jedn} <em></em></span></label>`).join('') + '<button class="hlavne">Skontrolovať protokol</button>'; $('protokol').onsubmit = e => { e.preventDefault(); const I = [...$('protokol').querySelectorAll('input')]; L.protokol(I.map(i => i.value)).forEach((s, k) => { I[k].setAttribute('aria-invalid', s === false); I[k].parentNode.querySelector('em').textContent = s === true ? 'správne' : s === false ? 'skontroluj' : 'chýba meranie'; }); this.prekresli(); }; }
   },
   postavOsc() {
     const L = this.L, o = L.osc, vyb = (t, k, hod, f) => `<label>${t} <select data-o="${k}">${hod.map(h => `<option value="${h}"${h == o[k] ? ' selected' : ''}>${f(h)}</option>`).join('')}</select></label>`, cas = t => t < 1e-3 ? cis(t * 1e6, 0) + ' µs' : t < 1 && t < .1 ? cis(t * 1e3, t < .01 && (t * 1e3) % 1 ? 1 : 0) + ' ms' : cis(t, 1) + ' s';
@@ -48,7 +48,7 @@ const Stol = {
   },
   koniec(L, id, H) {
     const u = L.u, m = u.hlbka || u.lab || +id[0], M = MIESTNOSTI[m], zoz = u.hlbka ? M.hlbka : u.lab ? M.lab : M.zaklad, dalsia = zoz.find(z => !Hra.splnena(z));
-    dialog({ nadpis: u.nazov + ': hotovo', tvar: 'hura', html: (u.hlbka || u.lab ? '' : `<p class="hv" aria-label="${H} z 3 hviezd">${hviezdy(H)}</p><p class="male">${H == 3 ? 'Bez poškodenia a bez nápovedy.' : [L.znicene ? 'Druhú hviezdu dostaneš bez zničenej súčiastky a omylu.' : '', L.napoveda ? 'Tretiu dostaneš bez nápovedy.' : ''].join(' ')}</p>`) + `<p>${L.sprava}</p><h3>Čo si z toho odnesieš</h3><p>${u.zaver}</p>${L.odhad ? `<p class="male">Tvoj odhad na začiatku: „${L.odhad}“.</p>` : ''}${dalsia ? '' : `<p><b>${Hra.odmena(m, u)}</b></p>`}`, akcie: [...(dalsia ? [{ t: 'Ďalšia: ' + ULOHY[dalsia].nazov, fn: () => this.otvor(dalsia), hlavna: 1 }] : []), { t: 'Späť do budovy', fn: () => this.zavri(), hlavna: !dalsia }, { t: 'Ostať pri stole', fn: () => {} }], zavri: false });
+    dialog({ nadpis: u.nazov + ': hotovo', tvar: 'hura', html: (u.hlbka || u.lab ? '' : `<p class="hv" aria-label="${H} z 3 hviezd">${hviezdy(H)}</p><p class="male">${H == 3 ? 'Bez poškodenia a bez nápovedy.' : [L.znicene ? 'Druhú hviezdu dostaneš bez zničenej súčiastky a omylu.' : '', L.napoveda ? 'Tretiu dostaneš bez nápovedy.' : ''].join(' ')}</p>`) + `<p>${L.sprava}</p><h3>Čo si z toho odnesieš</h3><p>${u.zaver}</p>${u.zaverSvg ? u.zaverSvg() : ''}${L.odhad ? `<p class="male">Tvoj odhad na začiatku: „${L.odhad}“.</p>` : ''}${dalsia ? '' : `<p><b>${Hra.odmena(m, u)}</b></p>`}`, akcie: [...(dalsia ? [{ t: 'Ďalšia: ' + ULOHY[dalsia].nazov, fn: () => this.otvor(dalsia), hlavna: 1 }] : []), { t: 'Späť do budovy', fn: () => this.zavri(), hlavna: !dalsia }, { t: 'Ostať pri stole', fn: () => {} }], zavri: false });
   },
   prekresli() {
     const L = this.L; if (!L) return; this.stav(); if (L.u.scena) return;
@@ -84,10 +84,9 @@ const Stol = {
     for (let c = 5; c <= 25; c += 5) o += `<text x="${24 + c * 24}" y="84" class="cisl">${c}</text>`;
     if (plav) o += '<rect x="54" y="350" width="132" height="42" rx="6" fill="#e7dcf2" stroke="#10141d" stroke-width="2"/><rect x="222" y="350" width="132" height="42" rx="6" fill="#e7dcf2" stroke="#10141d" stroke-width="2"/><g class="kol"><text x="26" y="378">~1</text><text x="194" y="378">~2</text></g>';
     for (const h of DIERKY) if (h.r < 12 || plav) o += `<rect x="${h.x - 4.5}" y="${h.y - 4.5}" width="9" height="9" rx="2" fill="#3a3f4a"/>`;
-    const zv = this.prva || (document.activeElement == $('bb') ? this.kz : null); if (this.prva) o += this.vyzn(this.prva.n);
-    if (document.activeElement == $('bb') && this.kz) o += `<circle cx="${this.kz.x}" cy="${this.kz.y}" r="11" fill="none" stroke="#a3211a" stroke-width="3.5"/>`;
+    if (this.prva) o += this.vyzn(this.prva.n);
     for (const p of L.P) {
-      const a = p.h1, b = p.h2, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, g = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI, d = p.def, zvislo = Math.abs(Math.abs(g) - 90) < 45; o += `<g data-p="${p.id}" class="d">`;
+      const a = p.h1, b = p.h2, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, g = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI, d = p.def, zvislo = Math.abs(Math.abs(g) - 90) < 45; o += `<g data-p="${p.id}" class="d">`; if (p.skrat) o += `<path d="M${a.x} ${a.y}L${b.x} ${b.y}" stroke="#ff3b28" stroke-width="26" stroke-linecap="round" opacity=".45"/>`;
       if (d.druh == 'w') o += `<path d="M${a.x} ${a.y}Q${mx + 14} ${my - 12} ${b.x} ${b.y}" stroke="#10141d" stroke-width="8" stroke-linecap="round" fill="none"/><path d="M${a.x} ${a.y}Q${mx + 14} ${my - 12} ${b.x} ${b.y}" stroke="${['#2f7d4f', '#c8322b', '#3465b0', '#d98a17', '#7b3fa0'][p.id % 5]}" stroke-width="5" stroke-linecap="round" fill="none"/>`;
       else {
         o += `<path d="M${a.x} ${a.y}L${b.x} ${b.y}" stroke="#6d727c" stroke-width="4"/>`; const I = L.I(p);
@@ -101,8 +100,9 @@ const Stol = {
       } o += '</g>';
     }
     for (const k of ['1', '2', 'b', 'r']) if (k > '2' ? u.zdroj.typ != 'ac' : u.osc) { const q = this.poz[k], s = SOND[k]; o += `<g data-k="${k}" class="hrot"><path d="M${q.x} ${q.y}l10 -22" stroke="#8b9099" stroke-width="4"/><path d="M${q.x + 9} ${q.y - 20}l19 -42" stroke="#10141d" stroke-width="17" stroke-linecap="round"/><path d="M${q.x + 9} ${q.y - 20}l19 -42" stroke="${s.f}" stroke-width="13" stroke-linecap="round"/><text x="${q.x + 20}" y="${q.y - 38}" class="hz" style="font-size:${s.z.length > 1 ? 7 : 14}px">${s.z}</text><circle cx="${q.x + 18}" cy="${q.y - 40}" r="26" fill="transparent"/></g>`; }
-    $('bb').innerHTML = o + '<g id="hl"></g>';
+    $('bb').innerHTML = o + '<g id="hl"></g><g id="kruh" pointer-events="none"></g>'; this.kresliKruh();
   },
+  kresliKruh() { const k = $('kruh'); if (k) k.innerHTML = this.kz && $('bb').matches(':focus-visible') ? `<circle cx="${this.kz.x}" cy="${this.kz.y}" r="11" fill="none" stroke="#a3211a" stroke-width="3.5"/>` : ''; },
   vyzn(n) { return DIERKY.filter(h => h.n == n && (h.r > 1)).map(h => `<rect x="${h.x - 9}" y="${h.y - 9}" width="18" height="18" rx="4" fill="none" stroke="#e08a1e" stroke-width="3" pointer-events="none"/>`).join('') || `<rect x="36" y="${n == '+' ? 17 : 41}" width="600" height="22" fill="none" stroke="#e08a1e" stroke-width="3" pointer-events="none"/>`; },
   blizko(x, y, max = 14) { let b = null; for (const h of DIERKY) { if (h.r == 12 && !this.L.u.zdroj.plav) continue; const d = Math.hypot(h.x - x, h.y - y); if (d < max) { max = d; b = h; } } return b; },
   bodSvg(e) { return new DOMPoint(e.clientX, e.clientY).matrixTransform($('bb').getScreenCTM().inverse()); },
@@ -144,11 +144,11 @@ const tlac = (t, fn, trieda) => { const b = document.createElement('button'); b.
   bb.onpointermove = e => {
     if (!S.L) return; const p = S.bodSvg(e), t = S.tah;
     if (!t) { if (e.pointerType != 'mouse' || !$('hl')) return; const h = S.blizko(p.x, p.y); $('hl').innerHTML = h ? S.vyzn(h.n) : ''; return; }
-    if (!S.potiahnute && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 5) return; S.potiahnute = true; const q = S.poz[t.k]; q.x = Math.max(2, Math.min(664, p.x - t.dx)); q.y = Math.max(8, Math.min(424, p.y - t.dy)); const h = S.blizko(q.x, q.y); if (h != q.h) { q.h = h; if (S.L.v && !S.L.v.casovy) t.k > '2' ? S.L.hrotNa(t.k, h) : S.L.kanalNa(t.k, h); S.prekresli(); } else S.kresliPole(); if (h) $('hl').innerHTML = S.vyzn(h.n);
+    if (!S.potiahnute && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 5) return; S.potiahnute = true; const q = S.poz[t.k]; q.x = Math.max(2, Math.min(664, p.x - t.dx)); q.y = Math.max(8, Math.min(424, p.y - t.dy)); const h = S.blizko(q.x, q.y); if (h != q.h) { q.h = h; if (S.L.v && !S.L.v.casovy && t.k > '2') S.L.hrotNa(t.k, S.L.rezim == 'V' ? h : null); S.prekresli(); } else S.kresliPole(); if (h) $('hl').innerHTML = S.vyzn(h.n);
   };
   bb.onpointerup = bb.onpointercancel = () => { const t = S.tah; S.tah = null; if (t && S.potiahnute) { const q = S.poz[t.k]; S.poloz(t.k, S.blizko(q.x, q.y)); S.prekresli(); } };
   bb.onclick = e => { if (S.potiahnute) { S.potiahnute = false; return; } const p = S.bodSvg(e), k = e.target.closest('[data-k]'); if (k && !S.prva && !(SOND[S.nastroj])) { S.nastroj = k.dataset.k; S.L.povedz(`${SOND[S.nastroj].n} je vybraný. Klikni na dierku, kam ho chceš položiť, alebo ho potiahni.`, 'meria'); return S.prekresli(); } S.naDierku(S.blizko(p.x, p.y), +e.target.closest('[data-p]')?.dataset.p || null); };
-  bb.onfocus = bb.onblur = () => S.L && !S.tah && setTimeout(() => S.L && !S.L.u.scena && S.kresliPole());
+  bb.onfocus = bb.onblur = () => S.L && S.kresliKruh();
   bb.onkeydown = e => {
     const h = S.kz, sm = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
     if (sm) { e.preventDefault(); let n = null, naj = 1 / 0; for (const d of DIERKY) { if (d.r == 12 && !S.L.u.zdroj.plav) continue; const dc = (d.c - h.c) * sm[0], dr = (d.r - h.r) * sm[1]; if (sm[0] ? d.r == h.r && dc > 0 : dr > 0) { const q = sm[0] ? dc : dr * 100 + Math.abs(d.c - h.c); if (q < naj) { naj = q; n = d; } } } if (n) S.kz = n; }

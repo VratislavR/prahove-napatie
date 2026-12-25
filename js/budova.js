@@ -34,7 +34,7 @@ const Budova = {
   spusti() {
     const cv = $('mapa'), g = cv.getContext('2d'), wk = new Image(); wk.src = 'img/chodza.webp'; let posl = performance.now(), zas = 0;
     const KL = { ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r' }, volny = () => $('lab').hidden && !$('dlg').open;
-    addEventListener('keydown', e => { if (!volny()) return; if (KL[e.code] && !e.target.closest('button')) { this.kl[KL[e.code]] = 1; this.ciel = null; this.cesta = []; e.preventDefault(); } if (e.code == 'KeyE' && !$('vstup').hidden) $('vstup').click(); });
+    addEventListener('keydown', e => { if (!volny()) return; if (KL[e.code]) { this.kl[KL[e.code]] = 1; this.ciel = null; this.cesta = []; e.preventDefault(); } if (e.code == 'KeyE' && !$('vstup').hidden) $('vstup').click(); });
     addEventListener('keyup', e => { if (KL[e.code]) this.kl[KL[e.code]] = 0; }); addEventListener('blur', () => this.kl = {});
     cv.onpointerdown = e => this.chod({ x: (e.clientX - innerWidth / 2) / this.z + this.kam.x, y: (e.clientY - innerHeight / 2) / this.z + this.kam.y });
     const snimka = () => { const now = performance.now(); zas = Math.min(zas + now - posl, 200); posl = now; if ($('lab').hidden) { const d = devicePixelRatio || 1; if (cv.width != Math.round(innerWidth * d) || cv.height != Math.round(innerHeight * d)) { cv.width = Math.round(innerWidth * d); cv.height = Math.round(innerHeight * d); } for (; zas >= 16; zas -= 16) if (volny()) this.krok(); this.maluj(g, d, wk); } requestAnimationFrame(snimka); }; snimka();

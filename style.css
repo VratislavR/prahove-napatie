@@ -42,7 +42,7 @@ aside{position:sticky;top:84px;display:grid;gap:14px}
 .reg output{min-width:82px;text-align:center;font-weight:800;font-size:19px;font-variant-numeric:tabular-nums}
 .reg button{padding:6px 9px;min-width:48px}
 .posuv{overflow-x:auto;overscroll-behavior-x:contain}
-#bb{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none;touch-action:pan-x pan-y;font-family:inherit;cursor:crosshair;border-radius:10px}
+#bb{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none;touch-action:manipulation;font-family:inherit;cursor:crosshair;border-radius:10px}
 #bb text{font-weight:600;font-size:14px;fill:var(--cierna)}
 #bb .kol text{font-weight:800;font-size:19px}
 #bb .cisl{font-size:11px;text-anchor:middle;fill:#565c69}
