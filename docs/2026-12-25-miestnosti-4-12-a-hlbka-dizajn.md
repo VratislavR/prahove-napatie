@@ -1,6 +1,6 @@
 # Prahové napätie: dizajn miestností 4 až 12 a úloh do hĺbky
 
-Stav: schválené 25. 12. 2026. Úlohy do hĺbky pre miestnosti 1 až 3 sú postavené. Spoločné pravidlá (pohyb, pracovný stôl, meranie, hviezdy, medze zničenia) sú v [prvej časti](2026-12-25-miestnosti-1-3-dizajn.md).
+Stav: schválené 25. 12. 2026. Postavené sú miestnosti 1 až 8 vrátane úloh do hĺbky. Spoločné pravidlá (pohyb, pracovný stôl, meranie, hviezdy, medze zničenia) sú v [prvej časti](2026-12-25-miestnosti-1-3-dizajn.md).
 
 ## 1. Ako je hra rozdelená
 
@@ -147,7 +147,7 @@ Základný obvod: U_CC 10 V, R1 30 kΩ, R2 6,8 kΩ, R_C 1 kΩ, R_E 200 Ω, záť
 
 **Do hĺbky**
 - **Prečo je zo sínusu trojuholník?** Nájsť najväčšiu neskreslenú amplitúdu pri 500 kHz: U = SR/(2πf) = 4,1 V. Hráč rozlíši obmedzenie rýchlosťou prebehu od obmedzenia šírkou pásma.
-- **Jedno percento.** Rozdielový zosilňovač so ziskom 10 a rušením 1 V. S rezistormi 5 % môže ostať až 182 mV brumu, s 1 % 36 mV, s 0,1 % 3,6 mV. Hráč zvolí najlacnejšie rezistory, ktoré splnia limit 50 mV.
+- **Jedno percento.** Rozdielový zosilňovač so ziskom 10 a rušením 1 V. S rezistormi 5 % môže ostať až 200 mV brumu, s 1 % 36 mV, s 0,1 % 3,6 mV. Hráč zvolí najlacnejšie rezistory, ktoré splnia limit 50 mV.
 
 ## 8. Miestnosť 9: Číslicové obvody (EPO 09)
 

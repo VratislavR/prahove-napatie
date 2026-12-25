@@ -25,6 +25,7 @@ const rozkmit = (L, n) => { let a = 1 / 0, b = -1 / 0; for (let i = 0; i <= 600;
 const kanaly = (L, n) => [1, 2].filter(k => L.kanal[k] && L.uzol(L.kanal[k]) == n);
 const tecie = (L, p) => Math.abs(L.I(p)) > 1e-6;
 const plusZataze = p => p.b == '-' ? p.a : p.a == '-' ? p.b : null;
+const OBR_SUB = t => t.replace(/([A-Za-z])_(\w+)/g, '$1<sub>$2</sub>'); // U_CE → U s dolným indexom
 const U_ = x => `U<sub>${x}</sub>`, I_ = x => `I<sub>${x}</sub>`, R_ = x => `R<sub>${x}</sub>`;
 const MOSTIK = [['w', '~1.2', 't8.4'], ['w', '~2.2', 't14.4'], ['Si', 't8.0', '+6'], ['Si', 't14.0', '+16'], ['Si', '-10', 't8.2'], ['Si', '-12', 't14.2'], ['w', '+20', 't20.0'], ['Z1000', 't20.3', 't24.3'], ['w', 't24.0', '-24']];
 
@@ -282,5 +283,6 @@ const ULOHY = {
     skontroluj(L) { const m = L.meranie(), z = druh(L, 'zat')[0]; if (m?.rezim != 'V') return; const u = Math.abs(m.val); if (!z && u >= 18 && u < 21) L.ciel(0, `${cis(u, 1)} V z amplitúdy 10 V! Teraz pripoj záťaž a odmeraj napätie znova.`); if (z && naPrvku(L, z) >= 13) L.ciel(1, `So záťažou ostalo v priemere ${cis(u, 1)} V. Kondenzátory sa medzi vrcholmi stíhajú vybíjať.`, 'hura'); }
   }
 };
-for (const id in ULOHY) { const u = ULOHY[id]; u.id = id; u.zdroj ||= { typ: 'ziadny' }; u.zasobnik ||= []; u.skontroluj ||= () => {}; }
+const dopln = () => { for (const id in ULOHY) { const u = ULOHY[id]; u.id = id; u.zdroj ||= { typ: 'ziadny' }; u.zasobnik ||= []; u.skontroluj ||= () => {}; } };
+dopln();
 const MIESTNOSTI = [null, { zaklad: ['1.1', '1.2', '1.3'], lab: ['L1a', 'L1b'], hlbka: ['H1a', 'H1b'] }, { zaklad: ['2.1', '2.2', '2.3'], lab: ['L2'], hlbka: ['H2a', 'H2b'] }, { zaklad: ['3.1', '3.2', '3.3', '3.4'], lab: ['L3a', 'L3b'], hlbka: ['H3a', 'H3b'] }];

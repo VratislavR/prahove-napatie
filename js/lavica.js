@@ -2,14 +2,14 @@
 const cis = (v, d = 2) => (Math.abs(v) < .5 * 10 ** -d ? 0 : v).toLocaleString('sk-SK', { minimumFractionDigits: d, maximumFractionDigits: d }).replace('-', '−');
 const ohm = r => r >= 1e6 ? cis(r / 1e6, r % 1e6 ? 1 : 0) + ' MΩ' : r >= 1e3 ? cis(r / 1e3, r % 1e3 ? 1 : 0) + ' kΩ' : cis(r, 0) + ' Ω';
 
-// Dierky poľa: riadok 0 = koľajnica +, 1 = koľajnica −, 2–6 horná a 7–11 dolná polovica, 12 = svorky striedavého zdroja
+// Dierky poľa: riadok 0 = koľajnica +, 1 = koľajnica −, 2–6 horná a 7–11 dolná polovica, 12 = svorky ďalších zdrojov (~1 až ~4)
 const DIERKY = [];
 for (let c = 1; c <= 25; c++) {
   const x = 24 + c * 24;
   DIERKY.push({ id: '+' + c, n: '+', x, y: 28, c, r: 0 }, { id: '-' + c, n: '-', x, y: 52, c, r: 1 });
   for (let r = 0; r < 5; r++) DIERKY.push({ id: `t${c}.${r}`, n: 't' + c, x, y: 96 + r * 22, c, r: 2 + r }, { id: `b${c}.${r}`, n: 'b' + c, x, y: 232 + r * 22, c, r: 7 + r });
 }
-for (const [n, c0] of [['~1', 2], ['~2', 9]]) for (let k = 0; k < 5; k++) DIERKY.push({ id: `${n}.${k}`, n, x: 24 + (c0 + k) * 24, y: 372, c: c0 + k, r: 12 });
+for (let i = 0; i < 4; i++) for (let k = 0; k < 5; k++) DIERKY.push({ id: `~${i + 1}.${k}`, n: '~' + (i + 1), x: 24 + (2 + 6 * i + k) * 24, y: 366, c: 2 + 6 * i + k, r: 12 });
 const dierka = id => DIERKY.find(h => h.id == id);
 
 const DIODA = { Si: { is: 1e-14, vt: UTB }, Sch: { is: 1e-8, vt: UTB }, LED: { is: 1.6e-19, vt: .0517 } };
@@ -19,7 +19,14 @@ function kus(k) {
   if ((m = /^R(\d+)$/.exec(k))) return { druh: 'R', nazov: ohm(+m[1]), t: 'R', r: +m[1] };
   if ((m = /^Z(\d+)$/.exec(k))) return { druh: 'zat', nazov: 'Záťaž ' + ohm(+m[1]), t: 'R', r: +m[1] };
   if ((m = /^C([\d.]+)([nu])$/.exec(k))) { const elko = m[2] == 'u' && +m[1] >= 10; return { druh: elko ? 'elko' : 'C', nazov: m[1] + (m[2] == 'u' ? ' µF' : ' nF'), t: 'C', c: +m[1] * (m[2] == 'u' ? 1e-6 : 1e-9), pol: elko }; }
+  if ((m = /^Q(\d+)$/.exec(k))) return { druh: 'tranzistor', nazov: 'NPN, β = ' + m[1], t: 'Q', bf: +m[1], piny: ['e', 'b', 'c'], Imax: .6, Pmax: .6 };
   return {
+    NPN: { druh: 'tranzistor', nazov: 'Tranzistor NPN', t: 'Q', bf: 200, piny: ['e', 'b', 'c'], Imax: .6, Pmax: .6 },
+    PNP: { druh: 'tranzistor', nazov: 'Tranzistor PNP', t: 'Q', pnp: true, bf: 200, piny: ['e', 'b', 'c'], Imax: .6, Pmax: .6 },
+    NMOS: { druh: 'fet', nazov: 'N-MOSFET, U_T = 2 V', t: 'M', ut: 2, k: 1, piny: ['g', 'd', 's'], Imax: 10, Pmax: 2, Ug: 20 },
+    PMOS: { druh: 'fet', nazov: 'P-MOSFET, U_T = −2 V', t: 'M', pmos: true, ut: 2, k: 1, piny: ['g', 'd', 's'], Imax: 10, Pmax: 2, Ug: 20 },
+    MD: { druh: 'fet', nazov: 'Ochudobňovací MOSFET', t: 'M', ut: -2, k: 5e-4, la: .01, piny: ['g', 'd', 's'], Imax: .03, Pmax: .7, Ug: 20 },
+    OZ: { druh: 'oz', nazov: 'TL082', t: 'O', piny: ['o1', 'm1', 'p1', 'n', 'p2', 'm2', 'o2', 'v'] },
     SEN: { druh: 'zat', nazov: 'Senzor (10 kΩ)', t: 'R', r: 1e4 },
     LED: { druh: 'LED', nazov: 'LED', t: 'D', ...DIODA.LED, pol: true, Imax: .03 },
     Si: { druh: 'dioda', nazov: 'Kremíková dióda', t: 'D', ...DIODA.Si, pol: true, Imax: 3 },
@@ -33,7 +40,12 @@ function kus(k) {
     SP: { druh: 'spinac', nazov: 'Tranzistorový spínač', t: 'S', r: t => t < .01 ? .1 : 1e4, Umax: 60 }
   }[k];
 }
+// Prúdový zdroj 1 mA k zápornému napájaniu −12 V s daným výstupným odporom
+const prudovyZdroj = (ro, nazov) => ({ druh: 'IZ', nazov, t: 'I', i: 1e-3 - 11.35 / ro, ro, pol: true });
 const ZHORELO = {
+  tranzistor: (I, P) => P > .6 ? `Tranzistor sa prehrial, menil na teplo ${cis(P, 1)} W. Znesie 0,6 W. Čo má obmedziť prúd bázy alebo kolektora?` : `Tranzistor zhorel, tieklo ním ${cis(I, 1)} A. Znesie 0,6 A.`,
+  fet: (I, P, U) => U ? `Hradlo sa prerazilo, medzi hradlom a emitorom bolo ${cis(U, 0)} V.` : `Tranzistor sa prehrial, menil na teplo ${cis(P, 1)} W.`,
+  zat: () => 'Spotrebič sa zničil, dostal napätie opačnej polarity.',
   LED: (I) => `LED zhorela, tieklo ňou ${I > 1 ? cis(I, 1) + ' A' : cis(I * 1e3, 0) + ' mA'}. Znesie najviac 30 mA. Čo v obvode obmedzuje prúd?`,
   dioda: I => `Dióda zhorela, tieklo ňou ${cis(I, 1)} A. Model znesie 3 A. Kadiaľ si prúd našiel skratku?`,
   zener: (I, P) => `Zenerova dióda zhorela, menila na teplo ${cis(P, 1)} W. Znesie pol wattu. Čo má obmedziť jej prúd?`,
@@ -43,18 +55,33 @@ const ZHORELO = {
 };
 
 class Lavica {
+  static naramok = false; // uzemňovací náramok, platí pre celú hru
   constructor(u, nahoda = Math.random) {
-    Object.assign(this, { u, nahoda, P: [], dalsie: 1, on: false, zdroj: u.zdroj.u ?? 0, f: u.zdroj.f0, rezim: 'V', hrot: { r: null, b: null }, kanal: { 1: null, 2: null }, poistka: true, znicene: 0, napoveda: 0, log: {}, historia: [], v: null });
-    this.osc = { cas: u.osc?.cas ?? 1, zv: u.osc?.zv ?? 2, posun: u.osc?.posun ?? 0, ac: false }; this.kur = [.2, .7]; // kurzory ako podiel okna
+    Object.assign(this, { u, nahoda, P: [], dalsie: 1, on: false, zdroj: typeof u.zdroj.u == 'number' ? u.zdroj.u : 0, f: u.zdroj.f0, rezim: 'V', hrot: { r: null, b: null }, kanal: { 1: null, 2: null }, poistka: true, znicene: 0, napoveda: 0, log: {}, historia: [], v: null });
+    this.osc = { cas: u.osc?.cas ?? 1, posun: u.osc?.posun ?? 0, ac: !!u.osc?.ac }; this.kur = [.2, .7]; // kurzory ako podiel okna
     this.ciele = u.ciele.map(() => false); this.st = u.priprav?.(nahoda) || {};
-    for (const [k, a, b] of u.start || []) this._poloz(k, dierka(a), dierka(b), true);
-    this.povedz(u.uvod, 'napad'); this.podpis = u.podpis?.(this);
+    this.par = Object.fromEntries((u.par || []).map(p => [p.k, p.u])); this.osc.zv = [].concat(u.osc?.zv ?? 2, u.osc?.zv ?? 2).slice(0, 2);
+    for (const [k, a, b, meno] of u.start || []) { const naopak = a[0] == '!', hs = this.nohy(k, dierka(a.replace('!', '')), b && dierka(b)); this._poloz(k, naopak ? hs.reverse() : hs, true, meno); }
+    this.povedz(typeof u.uvod == 'function' ? u.uvod(this.st) : u.uvod, 'napad'); this.podpis = u.podpis?.(this);
   }
   povedz(sprava, tvar = 'mysli') { this.sprava = sprava; this.tvar = tvar; }
-  def(k) { return { ...kus(k), ...this.u.kus?.(k, this.st) }; }
-  zostava(k) { const z = this.u.zasobnik.find(z => (z.k || z) == k); return z ? (z.n ?? 99) - this.P.filter(p => p.k == k && !p.pevne).length : 0; }
-  obsadena(h) { return this.P.some(p => p.h1 == h || p.h2 == h); }
-  _poloz(k, h1, h2, pevne) { const p = { id: this.dalsie++, k, def: this.def(k), h1, h2, pevne }; Object.defineProperties(p, { a: { get: () => this.uzol(p.h1.n) }, b: { get: () => this.uzol(p.h2.n) } }); this.P.push(p); return p; }
+  def(k, meno) { return { ...kus(k), ...this.u.kus?.(k, this.st, this.par, meno) }; }
+  svorky() { return this.u.svorky || (this.u.zdroj.plav ? [{ n: '~1', txt: '~1' }, { n: '~2', txt: '~2' }] : []); }
+  maDierku(h) { return h.r < 12 || this.svorky().some(s => s.n == h.n); }
+  // Dierky pre všetky vývody: dvojpól má dve zvolené, tranzistor tri vedľa seba, integrovaný obvod osem cez drážku
+  nohy(k, h1, h2) {
+    const n = this.def(k).piny?.length; if (!n) return [h1, h2];
+    if (n == 3) return h1.r < 2 || h1.r > 11 ? null : [0, 1, 2].map(i => DIERKY.find(h => h.r == h1.r && h.c == h1.c + i)).filter(Boolean);
+    const c = Math.min(22, h1.c); return [0, 1, 2, 3].map(i => dierka(`b${c + i}.0`)).concat([3, 2, 1, 0].map(i => dierka(`t${c + i}.4`)));
+  }
+  zostava(k) { if (/^R\d/.test(k) && this.u.zasobnik.some(z => z.k == 'E24')) return 99; const z = this.u.zasobnik.find(z => (z.k || z) == k); return z ? (z.n ?? 99) - this.P.filter(p => p.k == k && !p.pevne).length : 0; }
+  obsadena(h) { return this.P.some(p => p.hs.includes(h)); }
+  _poloz(k, hs, pevne, meno) {
+    const p = { id: this.dalsie++, k, def: this.def(k, meno), hs, pevne, meno }, pin = n => p.hs[p.def.piny.indexOf(n)], kraj = { tranzistor: ['c', 'e'], fet: ['d', 's'], oz: ['o1', 'n'] };
+    p.uz = n => this.uzol(pin(n).n); // uzol pomenovaného vývodu
+    Object.defineProperties(p, { h1: { get: () => p.hs[0] }, h2: { get: () => p.hs[p.hs.length - 1] }, ...Object.fromEntries(['a', 'b'].map((q, i) => [q, { get: () => p.def.piny ? p.uz(kraj[p.def.druh][i]) : this.uzol(p.hs[i].n) }])) });
+    this.P.push(p); return p;
+  }
   // Meno elektrického uzla: všetko, čo spájajú drôty, je jeden uzol. Koľajnice majú prednosť.
   uzol(n) {
     const kluc = this.P.map(p => p.def.druh == 'w' ? p.h1.id + p.h2.id : '').join();
@@ -64,20 +91,25 @@ class Lavica {
     }
     while (n in this._kam) n = this._kam[n]; return n;
   }
-  _zmena() { this.log = {}; for (const p of this.P) p.skrat = false; this.historia.push(this.P.map(p => ({ p, h1: p.h1, h2: p.h2, zly: p.zly }))); if (this.on) { this.vypni(); this.povedz('Vypol som zdroj. V laboratóriu sa súčiastky prekladajú iba bez napätia. Keď skončíš, zapni ho.', 'pohov'); } }
+  _zmena() { this.log = {}; for (const p of this.P) p.skrat = false; this.historia.push(this.P.map(p => ({ p, hs: [...p.hs], zly: p.zly }))); if (this.on) { this.vypni(); this.povedz('Vypol som zdroj. V laboratóriu sa súčiastky prekladajú iba bez napätia. Keď skončíš, zapni ho.', 'pohov'); } }
   pridaj(k, h1, h2) {
-    if (this.obsadena(h1) || this.obsadena(h2) || this.zostava(k) < 1) return null;
-    if (h1.n == h2.n) { this.povedz('Tieto dve dierky sú spojené už vnútri poľa, súčiastka by bola skratovaná. Vyber iný stĺpec.', 'nevie'); return null; }
-    this._zmena(); return this._poloz(k, h1, h2);
+    const hs = this.nohy(k, h1, h2), viac = this.def(k).piny; if (this.zostava(k) < 1) return null;
+    if (viac && (!hs || hs.length < viac.length || hs.some(h => this.obsadena(h)))) { this.povedz(viac.length == 3 ? 'Tranzistor potrebuje tri voľné dierky vedľa seba v poli. Klikni na ľavú z nich.' : 'Integrovaný obvod patrí cez drážku a potrebuje štyri voľné stĺpce.', 'pohov'); return null; }
+    if (this.def(k).druh == 'fet' && !Lavica.naramok) { this.povedz('Stop! Hradlo MOSFETu má tenký oxid a zničí ho aj výboj z tvojej ruky. Najprv si nasaď uzemňovací náramok, tlačidlo je pod poľom.', 'och'); return null; }
+    if (hs.some(h => this.obsadena(h))) return null;
+    if (!viac && h1.n == h2.n) { this.povedz('Tieto dve dierky sú spojené už vnútri poľa, súčiastka by bola skratovaná. Vyber iný stĺpec.', 'nevie'); return null; }
+    this._zmena(); return this._poloz(k, hs);
   }
   odober(id) { const p = this.P.find(p => p.id == id); if (!p) return;
     if (p.pevne && p.zly) { this._zmena(); p.zly = false; this.povedz('Zničený diel je vymenený za nový. Skôr než zapneš zdroj, odstráň príčinu.', 'pohov'); return; }
     if (p.pevne) { this.povedz('Táto časť obvodu je pevne zapojená, tú nechaj tak.', 'pohov'); return; } this._zmena(); this.P = this.P.filter(q => q != p); }
-  otoc(id) { const p = this.P.find(p => p.id == id); if (!p || p.pevne) return; this._zmena(); [p.h1, p.h2] = [p.h2, p.h1]; }
-  spat() { const s = this.historia.pop(); if (!s) return; this.log = {}; if (this.on) this.vypni(); this.P = s.map(z => Object.assign(z.p, { h1: z.h1, h2: z.h2, zly: z.zly })); }
+  otoc(id) { const p = this.P.find(p => p.id == id); if (!p || p.pevne) return; if (p.def.druh == 'oz') return this.povedz('Integrovaný obvod sa neotáča, výrez patrí doľava.', 'pohov'); this._zmena(); p.hs = [...p.hs].reverse(); }
+  spat() { const s = this.historia.pop(); if (!s) return; this.log = {}; if (this.on) this.vypni(); this.P = s.map(z => Object.assign(z.p, { hs: [...z.hs], zly: z.zly })); }
   zapni() { this.on = true; this.prepocitaj(); }
   vypni() { this.on = false; this.v = null; }
   nastavZdroj(u) { this.zdroj = Math.round(Math.max(this.u.zdroj.min ?? 0, Math.min(this.u.zdroj.max, u)) * 100) / 100; this.prepocitaj(); }
+  nastavPar(k, v, ticho) { this.ticho = ticho; const p = this.u.par.find(p => p.k == k); this.par[k] = p.hodnoty ? v : Math.round(Math.max(p.min, Math.min(p.max, v)) * 1e4) / 1e4; this.prepocitaj(); this.ticho = false; }
+  prepni(i) { this.st.i = i; this.prepocitaj(); }
   nastavF(f) { this.f = f; this.prepocitaj(); }
   nastavRezim(m) { this.rezim = m; this.prepocitaj(); }
   vymenPoistku() { this.poistka = true; this.prepocitaj(); }
@@ -87,14 +119,24 @@ class Lavica {
   _meter() { const { r, b } = this.hrot; return r && b && r != b && (this.rezim != 'mA' || this.poistka) ? { t: 'R', a: r, b, r: { V: 1e7, mA: 1, A: .01 }[this.rezim] } : null; }
   prvky() {
     const E = []; this.E = new Map();
+    for (const p of this.P) p.def = this.def(p.k, p.meno);
     for (const p of this.P) if (!p.zly) {
+      if (p.def.piny) { this._viacpol(p, E); continue; }
       const w = p.def.druh == 'w', e = { ...p.def, a: w ? p.h1.n : p.a, b: w ? p.h2.n : p.b };
       if (p.def.rs && p.def.t == 'D') { e.b = '#' + p.id; E.push({ t: 'R', a: e.b, b: p.b, r: p.def.rs }); }
       this.E.set(p, e); E.push(e);
     }
     const z = this.u.zdroj, w = 2 * Math.PI * (z.f || 0);
-    this.V = z.typ == 'sin' ? { t: 'V', a: z.plav ? '~1' : '+', b: z.plav ? '~2' : '-', r: 1, u: t => z.amp * Math.sin(w * t) } : { t: 'V', a: '+', b: '-', r: 1, u: z.typ == 'ac' ? 1 : this.zdroj };
-    return [this.V, ...E];
+    this.V = z.typ == 'sin' ? { t: 'V', a: z.plav ? '~1' : '+', b: z.plav ? '~2' : '-', r: 1, u: t => z.amp * Math.sin(w * t) } : { t: 'V', a: '+', b: '-', r: 1, u: z.typ == 'ac' ? 1 : typeof z.u == 'function' ? z.u(this) : this.zdroj };
+    this.Vd = (z.dalsie || []).map(d => ({ t: 'V', a: d.a, b: d.b || '-', r: d.r || 1, u: typeof d.u == 'function' ? d.u(this) : d.u, imax: d.imax }));
+    return [this.V, ...this.Vd, ...E];
+  }
+  _viacpol(p, E) {
+    const d = p.def, e = { ...d }, u = Object.fromEntries(d.piny.map(n => [n, p.uz(n)]));
+    if (d.druh != 'oz') { Object.assign(e, u); this.E.set(p, e); E.push(e); if (d.druh == 'fet') E.push({ t: 'D', a: d.pmos ? u.d : u.s, b: d.pmos ? u.s : u.d, ...DIODA.Si }); return; }
+    p.napaj = u.n == '~1' && u.v == '+'; if (!p.napaj) return;
+    const inde = new Set(this.P.filter(q => q != p).flatMap(q => q.hs.map(h => h.n))), pin = n => p.hs[d.piny.indexOf(n)].n; // nepoužitý zosilňovač sa nepočíta
+    for (const i of [1, 2]) if (['o', 'm', 'p'].some(n => inde.has(pin(n + i)))) { const o = { t: 'O', p: u['p' + i], m: u['m' + i], o: u['o' + i] }; if (!this.E.has(p)) this.E.set(p, o); E.push(o); }
   }
   _ries() {
     const z = this.u.zdroj, E = this.prvky(), m = this._meter();
@@ -105,6 +147,7 @@ class Lavica {
     }
     let v;
     if (z.typ == 'sin') { const P = 1 / z.f; v = tran(E, { T: 18 * P, dt: P / 400, okno: 3 * P }); v.casovy = true; }
+    else if (z.typ == 'gen') { v = tran(E, { ...z.cas(this), odDC: true }); v.casovy = true; }
     else if (z.typ == 'skok') { v = tran(E, { T: z.T, dt: z.dt }); v.casovy = true; }
     else v = dc(E);
     v.meter = m; return v;
@@ -117,7 +160,10 @@ class Lavica {
       if (d.Imax) skus((p.def.t == 'D' ? (v.casovy ? I : v.I(e)) : I) / d.Imax, { p, I });
       if (d.t == 'Z') { const P = I * Math.abs(v.U(p.a) - v.U(p.b)); skus(P / .5, { p, I, P }); }
       if (d.druh == 'elko') { // striedavý zdroj: krátke prepólovanie pri nábehu elektrolyt znesie, rozhoduje ustálený stav
-        let U = v.casovy ? v.Umin(e) : v.U(p.a) - v.U(p.b); if (this.u.zdroj.typ == 'sin') { U = 0; for (let i = 0; i <= 300; i++) U = Math.min(U, v.u(p.a, v.T * i / 300) - v.u(p.b, v.T * i / 300)); } skus(-U, { p, I }); }
+        let U = v.casovy ? v.Umin(e) : v.U(p.a) - v.U(p.b); if (/sin|gen/.test(this.u.zdroj.typ)) { U = 0; for (let i = 0; i <= 300; i++) U = Math.min(U, v.u(p.a, v.T * i / 300) - v.u(p.b, v.T * i / 300)); } skus(-U, { p, I }); }
+      if (d.piny && d.Pmax) { const P = I * Math.abs(v.U(p.a) - v.U(p.b)) + (v.I2?.(e) || 0) * .7; skus(P / d.Pmax, { p, I, P }); }
+      if (d.Ug) { const U = Math.abs(v.U(p.uz('g')) - v.U(p.uz('s'))); skus(U / d.Ug, { p, I, U }); }
+      if (d.citlivy) skus(v.U(p.b) - v.U(p.a), { p, I });
       if (d.Umax) { const e2 = { a: p.a, b: p.b }; let U = 0; for (let t = 0; t <= v.T; t += v.T / 5000) U = Math.max(U, Math.abs(v.u(e2.a, t) - v.u(e2.b, t))); skus(U / d.Umax, { p, I, U }); }
     }
     if (v.meter && this.rezim == 'mA') skus(max(v.meter) / .4, { meter: true, I: max(v.meter) });
@@ -136,14 +182,17 @@ class Lavica {
           this.povedz(ZHORELO[s.p.def.druh](s.I, s.P, s.U) + (s.I > 1 && s.p.def.druh == 'dioda' ? ' Cesta veľkého prúdu je vyznačená červenou.' : '') + (s.p.pevne ? ' Zničený diel vymeníš nástrojom Odobrať diel.' : ' Diel odober a vezmi si nový.'), s.p.def.druh == 'elko' ? 'och' : 'smutny'); }
         this.skodaTeraz = true;
       }
-      if (this.u.zdroj.typ != 'ac' && (this.v.casovy ? this.v.Imax(this.V) : Math.abs(this.v.I(this.V))) > 3 && !this.skodaTeraz) { this.vypni(); this.povedz('Zdroj sa sám vypol, jeho svorky sú takmer skratované. Prejdi cestu prúdu od plusu k mínusu a nájdi miesto, kde chýba súčiastka.', 'och'); return; }
+      const pretaz = V => (this.v.casovy ? this.v.Imax(V) : Math.abs(this.v.I(V))) > (V.imax || 3);
+      if (this.u.zdroj.typ != 'ac' && [this.V, ...this.Vd].some(pretaz) && !this.skodaTeraz) { this.vypni(); this.povedz('Zdroj sa sám vypol, jeho svorky sú takmer skratované. Prejdi cestu prúdu od plusu k mínusu a nájdi miesto, kde chýba súčiastka.', 'och'); return; }
     }
     const skoda = this.skodaTeraz; this.skodaTeraz = false;
     if (skoda) return; if (this.P.some(p => p.zly)) return this.povedz('V obvode je zničený diel. Vymeň ho a až potom meraj.', 'pohov');
-    this.u.skontroluj(this);
+    if (this.P.some(p => p.def.druh == 'oz' && !p.napaj)) return this.povedz('Operačný zosilňovač nemá napájanie. Vývod 8 patrí na +15 V a vývod 4 na −15 V.', 'nevie');
+    if (!this.ticho) this.u.skontroluj(this); // pri ťahaní posuvníka sa ciele neposudzujú
   }
   // ---- čo hráč vidí ----
   I(p) { return this.v && !p.zly && this.E.has(p) ? this.v.I(this.E.get(p)) : 0; }
+  Ib(p) { return this.v && !p.zly && this.E.has(p) ? this.v.I2(this.E.get(p)) : 0; }
   U(p) { return this.v ? this.v.U(p.a) - this.v.U(p.b) : 0; }
   odber() { return this.v ? Math.abs(this.v.I(this.V)) : 0; }
   meranie() {
@@ -167,7 +216,7 @@ class Lavica {
   get hviezdy() { return this.hotovo ? 1 + (this.znicene == 0) + (this.napoveda == 0) : 0; }
   odpovedz(x) { this.u.odpoved(this, x); }
   protokol(texty) { // vráti stav políčok: true správne, false zle, null chýba meranie
-    const r = this.u.protokol.map((p, i) => { const ok = p.spravne(this); if (ok == null || !Number.isFinite(ok)) return null; const x = parseFloat(String(texty[i]).trim().replace(/\s/g, '').replace(',', '.').replace('−', '-')); return Number.isFinite(x) && Math.abs(x - ok) <= Math.abs(ok) * p.tol; });
+    const r = this.u.protokol.map((p, i) => { const ok = p.spravne(this); if (ok == null || !Number.isFinite(ok)) return null; const x = parseFloat(String(texty[i]).trim().replace(/\s/g, '').replace(',', '.').replace('−', '-')); return Number.isFinite(x) && Math.abs((p.abs ? Math.abs(x) : x) - ok) <= Math.abs(ok) * p.tol; });
     if (r.every(x => x === true) && this.ciele.slice(0, -1).every(Boolean)) this.ciel(this.ciele.length - 1, 'Protokol je správny. Toto by som ti v laboratóriu podpísal.', 'hura');
     else this.povedz(r.includes(null) || r.every(x => x === true) ? 'Najprv dokonči merania, bez nich protokol neposúdim.' : 'Označené hodnoty nesedia s meraním. Skontroluj vzorec a jednotky.', 'pohov');
     return r;

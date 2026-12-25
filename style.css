@@ -49,6 +49,10 @@ aside{position:sticky;top:84px;display:grid;gap:14px}
 #bb .pop2{paint-order:stroke;stroke:var(--papier);stroke-width:4px;stroke-linejoin:round}
 #bb .plus{font-weight:800;fill:#a3211a;font-size:16px}
 #bb .amp{font-size:11px;text-anchor:middle;font-weight:800}
+#bb .sv{font-size:13px;text-anchor:middle}
+#bb .tel{font-size:11px;text-anchor:middle;fill:#fff;font-weight:800}
+#bb .vyv{font-size:12px;text-anchor:middle;fill:#ffd97a;font-weight:800}
+#bb .cip{font-size:8.5px;text-anchor:middle;fill:#ffd97a;font-weight:800}
 #bb .hz{fill:#fff;text-anchor:middle;font-weight:800;pointer-events:none}
 .hrot{cursor:grab;touch-action:none}
 #osc,#oscobr{background:#3b4252;border-radius:12px;padding:12px;color:#fff}
@@ -67,6 +71,14 @@ input[type=range]{width:100%;min-height:32px;accent-color:var(--oranz);display:b
 #oscobr table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px;font-variant-numeric:tabular-nums}
 #oscobr th,#oscobr td{text-align:right;padding:3px 4px;border-top:1px solid #6a7388}
 #oscobr th:first-child{text-align:left}
+#panel{margin-top:14px;display:grid;gap:10px;font-variant-numeric:tabular-nums}
+#zdrojpanel{display:grid;gap:8px;flex:1;min-width:240px}
+.reg span{min-width:110px;font-weight:600}
+.e24{display:flex;align-items:center;gap:8px;font-weight:600}
+#dosky{margin:0 0 10px}
+.delba{display:flex;height:38px;border:2px solid var(--cierna);border-radius:6px;overflow:hidden;font-weight:800;color:#fff}
+.delba i,.delba u{font-style:normal;text-decoration:none;display:grid;place-items:center;overflow:hidden;white-space:nowrap}
+.delba i{background:var(--cervena)}.delba u{flex:1;background:#22548f}
 #stlpce{display:grid;gap:10px;margin-top:14px}
 .stl{height:20px;background:#fff;border:2px solid var(--cierna);border-radius:4px;position:relative}
 .stl i{display:block;height:100%;background:#2a8f86}
@@ -100,7 +112,7 @@ aside .lista{margin:0}
 #scena fieldset:disabled{opacity:.5}
 #scena legend{position:absolute;clip-path:inset(50%)}
 .otazka{background:var(--papier);border-radius:10px;padding:14px}
-.otazka .skup{margin-top:10px}
+.otazka .skup,.otazka>.hlavne{margin-top:10px}
 .krystal{width:100%;height:auto;background:var(--papier);border-radius:10px;font-family:inherit}
 .krystal .ion{font-size:17px;font-weight:800;text-anchor:middle;fill:#7a6420}
 .krystal .pop text,.krystal .pop{font-size:15px;font-weight:600;fill:var(--cierna)}
