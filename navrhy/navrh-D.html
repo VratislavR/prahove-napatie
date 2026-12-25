@@ -21,12 +21,12 @@ ul{list-style:none;padding:0;margin:12px 0}li{padding:6px 0 6px 30px;position:re
 dialog{border:3px solid #10141d;border-radius:12px;padding:22px;max-width:600px;width:calc(100% - 32px);color:#1b2130}dialog::backdrop{background:#0e1330cc}dialog .q{display:grid;grid-template-columns:110px 1fr;gap:16px;align-items:end}dialog img{width:110px;height:120px;object-fit:contain}dialog h2{margin:0 0 6px;font-size:22px}#opt{display:grid;gap:8px;margin:14px 0}#opt button{text-align:left}
 @media(max-width:820px){#in{grid-template-columns:1fr}}
 </style></head><body>
-<dialog id="dlg"><h2 id="dh"></h2><div class="q"><img id="di" src="img/mysli.webp" alt=""><div id="dt" aria-live="polite"></div></div><div id="opt"></div><button id="dc">Zavrieť</button></dialog>
+<dialog id="dlg"><h2 id="dh"></h2><div class="q"><img id="di" src="../img/mysli.webp" alt=""><div id="dt" aria-live="polite"></div></div><div id="opt"></div><button id="dc">Zavrieť</button></dialog>
 <canvas id="map" tabindex="0" aria-label="Mapa laboratórií. Pohyb šípkami alebo WASD, vstup klávesom E."></canvas>
 <div id="top"><b>Prahové napätie</b><span id="where"></span></div><button id="go" hidden></button>
 <div id="lab" hidden><div id="in"><div>
 <div class="bar" id="tools"></div><svg id="bb" viewBox="0 0 660 372"></svg></div>
-<div><button id="back">Späť do budovy (Esc)</button><img id="who" src="img/napad.webp" alt=""><div class="say" id="say" aria-live="polite"></div>
+<div><button id="back">Späť do budovy (Esc)</button><img id="who" src="../img/napad.webp" alt=""><div class="say" id="say" aria-live="polite"></div>
 <div id="mm"><div id="lcd">0,00 V</div><div class="bar"><button id="mV" aria-pressed="true">V</button><button id="mA" aria-pressed="false">mA</button></div></div>
 <ul><li id="g1">LED svieti prúdom 10 až 15 mA</li><li id="g2">Odmeraný úbytok na LED</li><li id="g3">Odmeraný prúd cez LED</li></ul></div></div></div>
 <script>
@@ -87,7 +87,7 @@ function draw(s){
   for(const k of['b','r']){const q=probe[k],c=k=='r'?'#c8322b':'#1b2130';o+=`<g data-k="${k}" style="cursor:grab"><path d="M${q.x} ${q.y}l14 -30" stroke="#8b9099" stroke-width="4"/><path d="M${q.x+12} ${q.y-26}l26 -56" stroke="${c}" stroke-width="13" stroke-linecap="round"/><circle cx="${q.x+24}" cy="${q.y-52}" r="30" fill="transparent"/></g>`}
   $('bb').innerHTML=o;
   $('lcd').textContent=mode=='V'?N(s.mv,2)+' V':fuse?'POISTKA':N(s.m*1e3,1)+' mA';
-  $('say').textContent=msg;$('who').src=`img/${face}.webp`;for(const g of['g1','g2','g3'])$(g).className=done[g]?'ok':'';
+  $('say').textContent=msg;$('who').src=`../img/${face}.webp`;for(const g of['g1','g2','g3'])$(g).className=done[g]?'ok':'';
   $('mV').setAttribute('aria-pressed',mode=='V');$('mA').setAttribute('aria-pressed',mode=='A');[...$('tools').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.t==tool))}
 TOOLS.forEach(([t,l])=>{const b=document.createElement('button');b.textContent=l;b.dataset.t=t;b.onclick=()=>{tool=t;first=null;evalAll()};$('tools').append(b)});
 const pt=e=>{const m=$('bb').getScreenCTM().inverse();return new DOMPoint(e.clientX,e.clientY).matrixTransform(m)};
@@ -108,7 +108,7 @@ const hexIn=(p,c,m)=>{const x=Math.abs(p.x-c.x),y=Math.abs(p.y-c.y),r=R-m;return
 const room=p=>RM.findIndex(c=>hexIn(p,c,0));
 const free=p=>{if(RM.some((c,i)=>i<=open&&hexIn(p,c,26)&&!(i&&Math.abs(p.x-c.x)<74&&p.y>c.y-92&&p.y<c.y-22)))return true;
   return D.some(([i,j])=>{if(j>open)return false;const a=RM[i],b=RM[j],l=Math.hypot(b.x-a.x,b.y-a.y),u=(b.x-a.x)/l,w=(b.y-a.y)/l,s=(p.x-a.x)*u+(p.y-a.y)*w,q=Math.abs((p.x-a.x)*w-(p.y-a.y)*u);return q<24&&Math.abs(s-l/2)<45})};
-const cv=$('map'),g=cv.getContext('2d'),wk=new Image();wk.src='img/chodza.webp';
+const cv=$('map'),g=cv.getContext('2d'),wk=new Image();wk.src='../img/chodza.webp';
 const path=(c,r)=>{g.beginPath();for(let k=0;k<6;k++){const a=Math.PI/180*(60*k-30);g.lineTo(c.x+r*Math.cos(a),c.y+r*Math.sin(a))}g.closePath()};
 const KEY={ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d',ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r'};
 addEventListener('keydown',e=>{if($('dlg').open)return;if(!$('lab').hidden){if(e.key=='Escape')lab(false);return}if(KEY[e.code]){keys[KEY[e.code]]=1;goal=null;way=[];e.preventDefault()}if(e.code=='KeyE'&&!$('go').hidden)$('go').click()});
@@ -124,7 +124,7 @@ function walkTo(p){const G=12,k=(a,b)=>a+','+b,s=[Math.round(me.x/G),Math.round(
 const ST=[{x:0,y:-55,t:'Sadnúť k nepájivému poľu (E)',go:()=>lab(true)},{x:-104,y:52,t:'Test pri tabuli (E)',go:()=>quiz(0,0)},{x:104,y:52,t:'Extra: laboratórne cvičenie 03 (E)',go:extra}];
 let near3=null;$('go').onclick=()=>near3&&near3.go();
 const Q=[['Kremíková dióda v jednocestnom usmerňovači má na vstupe špičku 5 V. Aká je špička na výstupe?',['5,0 V','asi 4,3 V','2,5 V'],1,'Na dióde ostane asi 0,7 V, takže 5 − 0,7 = 4,3 V.'],['Prečo je úbytok na mostíkovom usmerňovači asi 1,4 V?',['Mostík má väčší odpor','Diódy sa zohrejú','Prúd vždy tečie cez dve diódy'],2,'V každej polperióde vedú dve diódy v sérii, teda 2 × 0,7 V.'],['Ako zapojíš ampérmeter, keď chceš odmerať prúd diódou?',['Do série s diódou','Paralelne k dióde','Priamo na zdroj'],0,'Rovnaký prúd musí tiecť diódou aj prístrojom. Paralelne by si spravil skrat.']];
-const dl=(t,x,i,o)=>{$('dh').textContent=t;$('dt').textContent=x;$('di').src='img/'+i+'.webp';$('opt').replaceChildren(...o);keys={};if(!$('dlg').open)$('dlg').showModal()};
+const dl=(t,x,i,o)=>{$('dh').textContent=t;$('dt').textContent=x;$('di').src='../img/'+i+'.webp';$('opt').replaceChildren(...o);keys={};if(!$('dlg').open)$('dlg').showModal()};
 const bt=(t,c)=>{const b=document.createElement('button');b.textContent=t;b.onclick=c;return b};
 function quiz(i,ok){if(i>=Q.length)return dl('Výsledok testu',ok+' z '+Q.length+(ok==Q.length?'. Výborne, máš hviezdu za test!':'. Skús to znova, otázky budú v hotovej hre zakaždým iné.'),ok==Q.length?'hura':'rad',[]);
   const[q,o,a,w]=Q[i];dl('Test: otázka '+(i+1)+' z '+Q.length,q,'mysli',o.map((t,k)=>bt(t,()=>dl(k==a?'Správne':'Nie celkom',w,k==a?'smiech':'smutny',[bt('Ďalej',()=>quiz(i+1,ok+(k==a)))]))))}

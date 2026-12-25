@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prahové napätie</title>
+<meta name="description" content="Vzdelávacia hra o elektronických prvkoch a obvodoch.">
+<link rel="icon" href="favicon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="mapa" tabindex="0" role="application" aria-label="Budova s laboratóriami. Choď šípkami alebo WASD, stanovište použiješ klávesom E."></canvas>
+<header id="hud"><div><h1>Prahové napätie</h1><p id="kde" aria-live="polite"></p></div><nav><button id="bpostup" type="button">Postup</button><button id="bpresnost" type="button">Ako presná je hra</button></nav></header>
+<button id="vstup" type="button" class="hlavne" hidden></button>
+
+<main id="lab" hidden>
+  <div id="hlavicka"><button id="odist" type="button">Späť do budovy</button><div class="tit"><p id="miesto"></p><h2 id="nadpis" tabindex="-1"></h2></div><nav id="karty" aria-label="Úlohy"></nav></div>
+  <div id="stol">
+    <section id="praca" aria-label="Pracovná plocha">
+      <div id="scena"></div>
+      <div id="pole">
+        <div id="zasobnik" role="group" aria-label="Zásobník súčiastok"></div>
+        <div class="lista"><button id="vypinac" type="button" aria-pressed="false">Zapnúť zdroj</button><div id="zdrojpanel"></div></div>
+        <div class="posuv"><svg id="bb" viewBox="0 -18 672 446" tabindex="0" role="application" aria-label="Nepájivé pole. Šípkami vyber dierku, Enter osadí vybraný diel alebo položí hrot, Delete diel odoberie."></svg></div>
+        <div class="lista"><div id="nastroje" role="group" aria-label="Nástroje"></div><button id="krokspat" type="button">Krok späť</button><button id="znova" type="button">Začať odznova</button></div>
+        <p id="cita" class="sr" aria-live="polite"></p>
+        <div id="osc"><div id="oscovl"></div></div>
+        <div id="stlpce"></div>
+        <div id="vach"></div>
+        <div id="volby"></div>
+        <form id="protokol"></form>
+      </div>
+    </section>
+    <aside aria-label="Pomocník a prístroje">
+      <div class="pomocnik"><img id="who" src="img/napad.webp" alt=""><p id="say" aria-live="polite"></p></div>
+      <ul id="ciele" aria-label="Ciele"></ul>
+      <div class="lista"><button id="napoveda" type="button">Nápoveda</button><button id="ucivo" type="button">Vysvetli</button></div>
+      <div id="oscobr"><svg id="obr" viewBox="0 0 500 320" role="img" aria-label="Obrazovka osciloskopu"></svg><table id="odcit"></table></div>
+      <div id="pristroj" role="group" aria-label="Multimeter"><div id="lcd" aria-live="off">0,00 V</div><div class="rez"><button id="mV" type="button">V</button><button id="mA" type="button">mA</button><button id="m10" type="button">10 A</button></div><button id="poistka" type="button" hidden>Vymeniť poistku</button></div>
+    </aside>
+  </div>
+  <div id="hlaska" aria-hidden="true"></div>
+</main>
+
+<dialog id="dlg" aria-labelledby="dnadpis"><img id="dobr" src="img/mysli.webp" alt=""><div><h2 id="dnadpis" tabindex="-1"></h2><div id="dtext"></div><div id="dakcie"></div></div></dialog>
+<noscript>Hra potrebuje zapnutý JavaScript.</noscript>
+<script src="js/sim.js"></script>
+<script src="js/lavica.js"></script>
+<script src="js/ulohy.js"></script>
+<script src="js/otazky.js"></script>
+<script src="js/sceny.js"></script>
+<script src="js/stol.js"></script>
+<script src="js/budova.js"></script>
+<script src="js/hra.js"></script>
+</body>
+</html>

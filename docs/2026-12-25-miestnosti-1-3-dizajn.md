@@ -1,6 +1,6 @@
 # Prahové napätie: spoločné pravidlá a miestnosti 1 až 3
 
-Stav: návrh na schválenie. Autor hry: Ing. Vratislav Režo, PhD.
+Stav: schválené 25. 12. 2026, prvá časť je postavená. Autor hry: Ing. Vratislav Režo, PhD.
 
 ## 1. Zámer
 
@@ -56,7 +56,7 @@ Webová hra pre študentov predmetu Elektronické prvky a obvody (EPO/EPON) na F
 - **Nepájivé pole:** 25 stĺpcov, dve päťdierkové polovice, koľajnice + a −. Dierky jedného stĺpca sa po ukázaní zvýraznia.
 - **Osadenie:** vybrať súčiastku, kliknúť na dve dierky. Súčiastka sa dá odobrať a otočiť. Každý krok sa dá vrátiť.
 - **Vypínač:** súčiastky sa menia len pri vypnutom zdroji, rovnako ako v laboratóriu. Pri pokuse o zmenu pod napätím hra zdroj vypne a karikatúra pripomenie prečo. Hroty multimetra sa presúvajú aj pri zapnutom zdroji.
-- **Zásobník:** úloha určuje typy a hodnoty, z každej je dosť kusov.
+- **Zásobník:** úloha určuje typy a hodnoty. Kde by jeden multimeter nestačil, je v ňom aj ampérmeter s vlastným displejom (1 Ω, poistka 0,4 A).
 - **Multimeter:** dva hroty na ťahanie, režimy V a mA. V režime V má odpor 10 MΩ, v režime mA 1 Ω. Rozsah volí sám: rozlíšenie 0,1 mV do 1 V, inak 10 mV; 0,1 µA do 200 µA, 1 µA do 2 mA, inak 10 µA. Samostatný rozsah 10 A má odpor 0,01 Ω a rozlíšenie 10 mA. Pri premenlivom napätí ukáže strednú hodnotu. Nad 400 mA sa prepáli poistka, vymení sa tlačidlom.
 - **Zdroj:** podľa úlohy batéria 9 V, regulovateľný zdroj 0 až 12 V s krokom 1 V a jemným krokom 10 mV alebo striedavý zdroj. Striedavý zdroj má vlastné dve svorky, nie je spojený s koľajnicami. Vnútorný odpor je vždy 1 Ω.
 - **Osciloskop:** dva kanály proti zemi (koľajnica −), mierky V/dielik a čas/dielik, posun nuly, väzba DC/AC, dva kurzory s odčítaním rozdielu napätia a času. Periodický priebeh ukazuje ako stojaci obraz, jednorazový dej (1.2) zaznamená v reálnom čase od stlačenia tlačidla. V prvých troch miestnostiach je v úlohách 1.2, 1.3, 3.2, 3.3, v cvičeniach, kde je uvedený, a v úlohách do hĺbky s časovým priebehom.
@@ -96,7 +96,7 @@ Senzor potrebuje približne 3 V z batérie 9 V a jeho vstup sa správa ako 10 k�
 
 ### 1.2 Trpezlivý kondenzátor
 Relé čaká, kým napätie na kondenzátore dosiahne 5,7 V. Má to byť 1 s po stlačení tlačidla.
-- **Zásobník:** 10 kΩ, elektrolyty 47, 100, 220 µF, tlačidlo. Druhé tlačidlo kondenzátor vybije.
+- **Zásobník:** 10 kΩ, elektrolyty 47, 100, 220 µF. Záznam sa spustí zapnutím zdroja, vypnutím sa kondenzátor vybije.
 - **Splnené:** 5,7 V v čase 0,9 až 1,1 s, čas odčítaný kurzorom osciloskopu.
 - **Výsledok:** 47 µF 0,47 s; **100 µF 1,00 s**; 220 µF 2,21 s. Karikatúra ukáže, že je to τ = RC a 63 %.
 - **Chyba s následkom:** prepólovaný elektrolyt sa nafúkne a zničí.
@@ -222,7 +222,7 @@ Aspoň 15 otázok na miestnosť. Približne tretina výpočet s náhodnými čí
 
 ## 11. Technické rozhodnutia
 
-- Čisté HTML, CSS a JavaScript moduly bez zostavovania a závislostí, ako Logic Path. Zverejnenie cez GitHub Pages.
+- Čisté HTML, CSS a JavaScript bez zostavovania a závislostí. Bežné skripty namiesto modulov, aby sa hra dala spustiť aj dvojklikom na `index.html`. Zverejnenie cez GitHub Pages.
 - Kód je vlastný. Z Embedded Path (zdenekru, PolyForm Noncommercial) sa preberá len nápad.
 - Postup v `localStorage`, tlačidlo na vymazanie. Žiadne údaje sa neodosielajú.
 - Automatické testy (`node --test`): Kirchhoffove zákony v riešiči, každá tabuľka z kapitol 6 až 8, aspoň jedno vyhovujúce riešenie každej úlohy a každá uvedená chyba.
