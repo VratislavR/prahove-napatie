@@ -77,6 +77,12 @@ input[type=range]{width:100%;min-height:32px;accent-color:var(--oranz);display:b
 .reg span{min-width:84px;font-weight:600}
 .e24{display:flex;align-items:center;gap:8px;font-weight:600}
 #dosky{margin:0 0 10px}
+.zak{background:var(--papier);border-radius:10px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-bottom:8px}
+.zak b{flex:1 1 100%}
+.zak em{font-style:normal;font-weight:600}
+.zak select{max-width:100%}
+.zak label{max-width:100%}
+.svetlo{height:190px;border-radius:10px}
 .delba{display:flex;height:38px;border:2px solid var(--cierna);border-radius:6px;overflow:hidden;font-weight:800;color:#fff}
 .delba i,.delba u{font-style:normal;text-decoration:none;display:grid;place-items:center;overflow:hidden;white-space:nowrap}
 .delba i{background:var(--cervena)}.delba u{flex:1;background:#22548f}

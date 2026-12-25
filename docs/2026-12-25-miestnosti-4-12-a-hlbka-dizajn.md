@@ -1,6 +1,6 @@
 # Prahové napätie: dizajn miestností 4 až 12 a úloh do hĺbky
 
-Stav: schválené 25. 12. 2026. Postavené sú miestnosti 1 až 8 vrátane úloh do hĺbky. Spoločné pravidlá (pohyb, pracovný stôl, meranie, hviezdy, medze zničenia) sú v [prvej časti](2026-12-25-miestnosti-1-3-dizajn.md).
+Stav: schválené 25. 12. 2026. Postavených je všetkých 12 miestností vrátane úloh do hĺbky. Spoločné pravidlá (pohyb, pracovný stôl, meranie, hviezdy, medze zničenia) sú v [prvej časti](2026-12-25-miestnosti-1-3-dizajn.md).
 
 ## 1. Ako je hra rozdelená
 

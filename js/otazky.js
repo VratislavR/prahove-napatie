@@ -4,7 +4,7 @@ const FARBY = ['#c8322b', '#22548f', '#2f7d4f'];
 const OBR = {
   // Dieliky osi po 1, 2 alebo 5 (krát mocnina desiatich)
   _dieliky(a, b, n) { const h = (b - a) / n, m = 10 ** Math.floor(Math.log10(h)), k = [1, 2, 5, 10].find(q => q * m >= h * .999) * m, o = []; for (let i = Math.ceil(a / k - 1e-9); i * k <= b + k * 1e-6; i++) o.push(i * k); return { o, d: Math.max(0, -Math.floor(Math.log10(k) + 1e-9)) }; },
-  _os: t => t.replace(/_(\w+)(.*)$/, '<tspan dy="4" font-size="10">$1</tspan><tspan dy="-4">$2</tspan>'),
+  _os: t => t.replace(/_(\w+)(.*)$/, '<tspan dy="4" font-size="10">$1</tspan><tspan dy="-4">$2\u200b</tspan>'),
   // osi: [vodorovná, zvislá], vždy veličina a jednotka, napr. 'U_D (V)'. log: vodorovná os je v mocninách desiatich.
   graf(fs, { x: [x0, x1], y: [y0, y1], osi, body = [], popis = [], log }) {
     const W = 380, H = 240, L = 50, P = 16, T = 30, D = 46, X = x => L + (x - x0) / (x1 - x0) * (W - L - P), Y = y => H - D - (y - y0) / (y1 - y0) * (H - T - D);

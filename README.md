@@ -12,7 +12,7 @@ Pre učiteľa: `index.html?vsetko` otvorí všetky hotové miestnosti.
 
 ## Čo je hotové
 
-Miestnosti 1 až 8: 25 základných úloh, 16 úloh do hĺbky, 11 laboratórnych cvičení a testy zo 121 otázok. Miestnosti 9 až 12 sú navrhnuté a zatiaľ zamknuté.
+Všetkých 12 miestností: 37 základných úloh, 24 úloh do hĺbky, 15 laboratórnych cvičení a testy zo 181 otázok.
 
 ## Testy
 

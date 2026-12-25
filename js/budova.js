@@ -1,6 +1,6 @@
 // Budova z 13 šesťuholníkov, pohyb a postavy
 const NAZVY = ['Vstupná hala', 'Pasívne prvky', 'PN priechod', 'Diódy v obvode', 'Bipolárny tranzistor', 'MOSFET', 'Zapojenia s tranzistormi', 'Diferenčný zosilňovač', 'Operačné zosilňovače', 'Číslicové obvody', 'Tyristor a triak', 'Optoelektronika', 'HEMT, HBT a 555'];
-const HOTOVE = 8; // miestnosti, ktoré sú už postavené
+const HOTOVE = 12; // miestnosti, ktoré sú už postavené
 const POLOMER = 210, OSI = [[0, 0], [1, -1], [1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [2, -1], [2, 0], [1, 1], [-2, 1], [-2, 0], [-1, -1]];
 const STREDY = OSI.map(([q, r]) => ({ x: POLOMER * 1.732 * (q + r / 2), y: POLOMER * 1.5 * r }));
 const DVERE = []; STREDY.forEach((a, i) => STREDY.forEach((b, j) => { if (i < j && Math.hypot(a.x - b.x, a.y - b.y) < POLOMER * 1.8) DVERE.push([i, j]); }));
