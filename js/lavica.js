@@ -115,7 +115,7 @@ class Lavica {
   otoc(id) { const p = this.P.find(p => p.id == id); if (!p || p.pevne) return; if (/oz|cip/.test(p.def.druh)) return this.povedz('Integrovaný obvod sa neotáča, výrez patrí doľava.', 'pohov'); this._zmena(); p.hs = [...p.hs].reverse(); }
   spat() { const s = this.historia.pop(); if (!s) return; this.log = {}; if (this.on) this.vypni(); this.P = s.map(z => Object.assign(z.p, { hs: [...z.hs], zly: z.zly })); }
   zapni() { this.on = true; this.prepocitaj(); }
-  vypni() { this.on = false; for (const p of this.P) p.stav = null; this.v = null; this.st.x = this.st.n1 = this.st.stlpce = null; }
+  vypni() { this.on = false; this.st.posl = null; for (const p of this.P) p.stav = null; this.v = null; this.st.x = this.st.n1 = this.st.stlpce = null; }
   nastavZdroj(u) { this.zdroj = Math.round(Math.max(this.u.zdroj.min ?? 0, Math.min(this.u.zdroj.max, u)) * 100) / 100; this.prepocitaj(); }
   nastavPar(k, v, ticho) { this.ticho = ticho; const p = this.u.par.find(p => p.k == k); this.par[k] = p.hodnoty ? v : Math.round(Math.max(p.min, Math.min(p.max, v)) * 1e4) / 1e4; this.prepocitaj(); this.ticho = false; }
   prepni(i) { this.st.i = i; this.prepocitaj(); }
@@ -145,9 +145,9 @@ class Lavica {
     if (d.druh == 'cip') return this._cip(p, u, E);
     if (d.druh == 'tyristor') e.stav = this.u.zdroj.typ == 'gen' ? { on: false } : p.stav ||= { on: false }; // pri jednosmernom napájaní si stav pamätá
     if (d.druh != 'oz') { Object.assign(e, u); this.E.set(p, e); E.push(e); if (d.druh == 'fet') E.push({ t: 'D', a: d.pmos ? u.d : u.s, b: d.pmos ? u.s : u.d, ...DIODA.Si }); return; }
-    p.napaj = u.n == '~1' && u.v == '+'; if (!p.napaj) return;
+    p.volny = null; p.napaj = u.n == '~1' && u.v == '+'; if (!p.napaj) return;
     const inde = new Set(this.P.filter(q => q != p).flatMap(q => q.hs.map(h => h.n))), pin = n => p.hs[d.piny.indexOf(n)].n; // nepoužitý zosilňovač sa nepočíta
-    for (const i of [1, 2]) if (['o', 'm', 'p'].some(n => inde.has(pin(n + i)))) { const o = { t: 'O', p: u['p' + i], m: u['m' + i], o: u['o' + i] }; if (!this.E.has(p)) this.E.set(p, o); E.push(o); }
+    for (const i of [1, 2]) if (['o', 'm', 'p'].some(n => inde.has(pin(n + i)))) { for (const n of ['m', 'p']) if (!inde.has(pin(n + i))) p.volny = d.piny.indexOf(n + i) + 1; const o = { t: 'O', p: u['p' + i], m: u['m' + i], o: u['o' + i] }; if (!this.E.has(p)) this.E.set(p, o); E.push(o); }
   }
   _cip(p, u, E) { // vnútro číslicových obvodov, 555 a optróna
     const inde = new Set(this.P.filter(q => q != p).flatMap(q => q.hs.map(h => h.n))), zap = n => inde.has(p.hs[p.def.piny.indexOf(n)].n), x = n => `#${p.id}.${n}`, von = [];
@@ -206,12 +206,14 @@ class Lavica {
         this.skodaTeraz = true;
       }
       const pretaz = V => (this.v.casovy ? this.v.Imax(V) : Math.abs(this.v.I(V))) > (V.imax || 3);
-      if (this.u.zdroj.typ != 'ac' && [this.V, ...this.Vd].some(pretaz) && !this.skodaTeraz) { this.vypni(); this.povedz('Zdroj sa sám vypol, jeho svorky sú takmer skratované. Prejdi cestu prúdu od plusu k mínusu a nájdi miesto, kde chýba súčiastka.', 'och'); return; }
+      if (this.u.zdroj.typ != 'ac' && [this.V, ...this.Vd].some(pretaz) && !this.skodaTeraz) { this.vypni(); this.povedz('Zdroj sa sám vypol, jeho svorky sú takmer skratované. Prejdi cestu prúdu od plusu k mínusu a nájdi miesto, kde chýba súčiastka.' + (this.P.some(p => p.def.druh == 'fet') ? ' Skontroluj aj vývody D a S tranzistorov: ak sú vymenené, vedie ich parazitná dióda.' : ''), 'och'); return; }
     }
     const skoda = this.skodaTeraz; this.skodaTeraz = false;
     if (skoda) return; if (this.P.some(p => p.zly)) return this.povedz('V obvode je zničený diel. Vymeň ho a až potom meraj.', 'pohov');
-    const bez = this.P.find(p => p.def.nap && Math.abs((this.v.casovy ? this.v.u(p.uz('v'), this.v.T) - this.v.u(p.uz('g'), this.v.T) : this.v.U(p.uz('v')) - this.v.U(p.uz('g')))) < 2); if (bez) return this.povedz(bez.def.nap, 'nevie');
+    const nap = p => { const [v, g] = ['v', 'g'].map(n => p.uz(n)), u = n => this.v.casovy ? this.v.u(n, this.v.T) : this.v.U(n), zem = g == '-' || this.P.some(q => /^(AM|R)$/.test(q.def.druh) && ((q.a == g && q.b == '-') || (q.b == g && q.a == '-'))); return u(v) - u(g) < -1 ? 'Napájanie integrovaného obvodu je naopak. V skutočnosti by sa hneď zničil.' : !zem || u(v) - u(g) < 2 ? p.def.nap : null; };
+    const bez = this.P.filter(p => p.def.nap).map(nap).find(Boolean); if (bez) return this.povedz(bez, 'nevie');
     if (this.P.some(p => p.def.druh == 'oz' && !p.napaj)) return this.povedz('Operačný zosilňovač nemá napájanie. Vývod 8 patrí na +15 V a vývod 4 na −15 V.', 'nevie');
+    const volny = this.P.find(p => p.volny); if (volny) return this.povedz(`Vstup zosilňovača na vývode ${volny.volny} nie je nikam pripojený. Voľný vstup nemá určené napätie.`, 'nevie');
     if (!this.ticho) this.u.skontroluj(this); // pri ťahaní posuvníka sa ciele neposudzujú
   }
   // ---- čo hráč vidí ----

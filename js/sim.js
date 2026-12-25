@@ -56,10 +56,11 @@ function _gauss(A, n) {
 }
 // Prúd a vodivosť výstupu optróna pri napätí u
 function _opt(S, k, u) { k.led ||= S.E.find(q => q.e === k.e.led); const I = k.e.ctr * Math.max(0, _nel(k.led.e, k.led.vd)[0]), h = Math.tanh(u / .1); return [I * h, I * 10 * (1 - h * h) + 1e-9]; }
-function _krok(S, t, dt, x, dtO = dt) {
+// Jeden výpočet Newtonovou metódou. gp priťahuje uzly k napätiam xp, čím spomalí prudké preklopenie.
+function _newton(S, t, dt, x, dtO, gp = 0, xp = x) {
   const { n, E } = S, U = i => i < 0 ? 0 : x[i], zdr = e => S.sk * (typeof e.u == 'function' ? e.u(t) : e.u); S.konv = false;
   for (let it = 0; it < 200; it++) {
-    const A = []; for (let i = 0; i < n; i++) { A.push(new Float64Array(n + 1)); A[i][i] = GZEM; }
+    const A = []; for (let i = 0; i < n; i++) { A.push(new Float64Array(n + 1)); A[i][i] = GZEM + gp; A[i][n] = gp * xp[i]; }
     const st = (a, b, g, i) => { // vodivosť g a prúd i tečúci z a do b
       if (a >= 0) { A[a][a] += g; A[a][n] -= i; if (b >= 0) A[a][b] -= g; }
       if (b >= 0) { A[b][b] += g; A[b][n] += i; if (a >= 0) A[b][a] -= g; }
@@ -103,6 +104,15 @@ function _krok(S, t, dt, x, dtO = dt) {
     }
     if (!nel || d < 1e-6) { S.konv = true; break; }
   }
+  return x;
+}
+function _krok(S, t, dt, x, dtO = dt) {
+  const { E } = S, x0 = x, uloz = () => E.map(k => [k.vd, k.v2, k.von]), vrat = z => E.forEach((k, i) => [k.vd, k.v2, k.von] = z[i]), z0 = uloz(); x = _newton(S, t, dt, x, dtO);
+  if (!S.konv && !E.some(k => k.e.t == 'O')) { // pomyselný čas: uzly sa k riešeniu posúvajú postupne, ako v skutočnom obvode s kapacitami
+    vrat(z0); let xm = x0, z = z0, g = 1e-2, hotovo = false; for (let j = 0; j < 400 && !hotovo; j++) { const y = _newton(S, t, dt, xm, dtO, g, xm); if (S.konv) { const d = Math.max(...y.map((v, i) => Math.abs(v - xm[i]))); xm = y; z = uloz(); if (d < .3) g /= 3; if (g < 1e-11) hotovo = true; } else { vrat(z); g *= 5; } }
+    x = _newton(S, t, dt, xm, dtO); if (!S.konv) { vrat(z); x = xm; }
+  }
+  const U = i => i < 0 ? 0 : x[i], zdr = e => S.sk * (typeof e.u == 'function' ? e.u(t) : e.u);
   for (const k of E) {
     const e = k.e, u = U(k.a) - U(k.b);
     if (e.t == 'Q') { const z = e.pnp ? -1 : 1, q = _bjt(e, z * (U(k.b) - U(k.c)), z * (U(k.b) - U(k.a))); k.i = z * q.ic; k.i2 = z * q.ib; }

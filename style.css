@@ -114,7 +114,7 @@ aside .lista{margin:0}
 #hlaska{display:none;position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:4;background:var(--cierna);color:#fff;border-radius:10px;padding:10px 14px;opacity:0;pointer-events:none;transition:opacity .2s}
 #hlaska.je{opacity:1}
 .rez{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-#scena>div{display:grid;gap:14px}
+#scena>div{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
 #scena fieldset{border:0;padding:0;margin:0;display:grid;gap:10px}
 #scena fieldset:disabled{opacity:.5}
 #scena legend{position:absolute;clip-path:inset(50%)}

@@ -182,7 +182,7 @@ const tlac = (t, fn, trieda) => { const b = document.createElement('button'); b.
     const h = S.kz, sm = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
     if (sm) { e.preventDefault(); let n = null, naj = 1 / 0; for (const d of DIERKY) { if (!S.L.maDierku(d)) continue; const dc = (d.c - h.c) * sm[0], dr = (d.r - h.r) * sm[1]; if (sm[0] ? d.r == h.r && dc > 0 : dr > 0) { const q = sm[0] ? dc : dr * 100 + Math.abs(d.c - h.c); if (q < naj) { naj = q; n = d; } } } if (n) S.kz = n; }
     else if (e.key == 'Enter' || e.key == ' ') { e.preventDefault(); S.naDierku(h); } else if (e.key == 'Delete') { const p = S.L.P.find(p => p.hs.includes(h)); if (p) S.L.odober(p.id); S.prekresli(); } else return;
-    const d = S.L.P.find(p => p.hs.includes(S.kz)); $('cita').textContent = S.opis(S.kz) + (d ? ', ' + d.def.nazov.replace(/_/g, ' ') + (d.def.piny ? ', vývod ' + (/oz|cip/.test(d.def.druh) ? d.hs.indexOf(S.kz) + 1 : d.def.piny[d.hs.indexOf(S.kz)].toUpperCase()) : '') : ''); S.kresliPole();
+    const d = S.L.P.find(p => p.hs.includes(S.kz)); $('cita').textContent = S.opis(S.kz) + (d ? ', ' + d.def.nazov.replace(/_/g, ' ') + (d.def.piny ? ', vývod ' + (/oz|cip/.test(d.def.druh) ? d.hs.indexOf(S.kz) + 1 : (d.def.popis || d.def.piny)[d.hs.indexOf(S.kz)].toUpperCase()) : '') : ''); S.kresliPole();
   };
   $('vypinac').onclick = () => { S.zaznam = performance.now(); S.prva = null; S.L.on ? S.L.vypni() : S.L.zapni(); S.prekresli(); };
   $('krokspat').onclick = () => { S.L.spat(); S.prva = null; S.prekresli(); };
