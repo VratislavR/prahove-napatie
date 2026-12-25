@@ -11,11 +11,12 @@
 </head>
 <body>
 <canvas id="mapa" tabindex="0" role="application" aria-label="Budova s laboratóriami. Choď šípkami alebo WASD, stanovište použiješ klávesom E."></canvas>
-<header id="hud"><div><h1>Prahové napätie</h1><p id="kde" aria-live="polite"></p></div><nav><button id="bpostup" type="button">Postup</button><button id="bpresnost" type="button">Ako presná je hra</button></nav></header>
+<header id="hud"><div><h1>Prahové napätie</h1><p id="kde" aria-live="polite"></p></div><nav><button id="bnavod" type="button">Ako hrať</button><button id="bpostup" type="button">Postup</button><button id="bpresnost" type="button">Ako presná je hra</button><button type="button" class="hudba"></button></nav></header>
+<div id="navod" hidden><p id="navodkrok"></p><p id="navodtext" aria-live="polite"></p><button id="navodvon" type="button">Preskočiť tutoriál</button></div>
 <button id="vstup" type="button" class="hlavne" hidden></button>
 
 <main id="lab" hidden>
-  <div id="hlavicka"><button id="odist" type="button">Späť do budovy</button><div class="tit"><p id="miesto"></p><h2 id="nadpis" tabindex="-1"></h2></div><nav id="karty" aria-label="Úlohy"></nav></div>
+  <div id="hlavicka"><button id="odist" type="button">Späť do budovy</button><div class="tit"><p id="miesto"></p><h2 id="nadpis" tabindex="-1"></h2></div><nav id="karty" aria-label="Úlohy"></nav><button type="button" class="hudba"></button></div>
   <div id="stol">
     <section id="praca" aria-label="Pracovná plocha">
       <div id="scena"></div>
@@ -60,6 +61,8 @@
 <script src="js/sceny3.js"></script>
 <script src="js/stol.js"></script>
 <script src="js/budova.js"></script>
+<script src="js/navod.js"></script>
+<script src="js/hudba.js"></script>
 <script src="js/hra.js"></script>
 </body>
 </html>

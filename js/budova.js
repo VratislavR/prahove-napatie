@@ -47,7 +47,7 @@ const Budova = {
     DVERE.forEach(([i, j]) => { const a = STREDY[i], b = STREDY[j], on = j <= ot; g.save(); g.translate((a.x + b.x) / 2, (a.y + b.y) / 2); g.rotate(Math.atan2(b.y - a.y, b.x - a.x)); g.fillStyle = on ? '#e6c680' : '#3a4478'; g.fillRect(-17, -30, 34, 60); if (!on) { g.fillStyle = '#c8322b'; g.fillRect(-4, -30, 8, 60); } g.restore(); });
     STREDY.forEach((c, i) => { const on = i <= ot; g.fillStyle = on ? '#1b2130' : '#a9b3de'; g.font = '800 21px "Bricolage Grotesque",sans-serif'; g.fillText(i ? i + '. ' + NAZVY[i] : NAZVY[0], c.x, c.y + (i ? -112 : -100), POLOMER * 1.3); if (!i) this.hala(g, c); else if (i > HOTOVE) { g.font = '600 17px "Bricolage Grotesque",sans-serif'; g.fillText('Pripravuje sa', c.x, c.y - 86); } else { if (!on) { g.font = '600 17px "Bricolage Grotesque",sans-serif'; g.fillText('Otvorí sa po miestnosti ' + (i - 1), c.x, c.y - 134 + 160); } else this.nabytok(g, c, i); } });
     const stud = () => this.student(g, me.x, me.y, me.ide), kar = () => { if (!wk.complete || !wk.naturalWidth) return; const p = this.on, f = p.ide ? Math.floor(p.f) % 5 : 4; g.save(); g.translate(p.x, p.y); g.scale(p.d, 1); g.drawImage(wk, f * 110, 0, 110, 180, -40, -126, 80, 131); g.restore(); };
-    [[me.y, stud], [this.on.y, kar]].sort((a, b) => a[0] - b[0]).forEach(x => x[1]());
+    [[me.y, stud], [this.on.y, kar]].sort((a, b) => a[0] - b[0]).forEach(x => x[1]()); Navod.sipka(g);
   },
   hala(g, c) { g.save(); g.translate(c.x, c.y); g.strokeStyle = '#b98a2a'; g.lineWidth = 5; g.beginPath(); g.moveTo(-70, -30); g.lineTo(-26, -30); g.moveTo(26, -30); g.lineTo(70, -30); g.moveTo(-26, -56); g.lineTo(-26, -4); g.lineTo(18, -30); g.closePath(); g.moveTo(20, -56); g.lineTo(20, -4); g.stroke(); g.restore(); },
   nabytok(g, c, i) {

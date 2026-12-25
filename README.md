@@ -14,6 +14,12 @@ Pre učiteľa: `index.html?vsetko` otvorí všetky hotové miestnosti.
 
 Všetkých 12 miestností: 37 základných úloh, 24 úloh do hĺbky, 15 laboratórnych cvičení a testy zo 181 otázok.
 
+## Tutoriál a hudba
+
+Pri prvom spustení hráča prevedie tutoriál: prejde do laboratória 1, zapojí LED a odmeria na nej napätie. Dá sa preskočiť a kedykoľvek znova spustiť tlačidlom **Ako hrať**.
+
+Hudba nie je nahrávka, tóny počíta prehliadač (`js/hudba.js`) a melódiu vyberá 16-bitový posuvný register so spätnou väzbou. Vypína sa tlačidlom **Hudba**, voľba sa zapamätá.
+
 ## Testy
 
 ```

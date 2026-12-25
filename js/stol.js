@@ -5,11 +5,11 @@ const SOND = { r: { f: '#c8322b', z: '+', x: 520, n: 'Červený hrot multimetra'
 const Stol = {
   L: null, nastroj: null, prva: null, poz: {}, tah: null, kz: null, zaznam: 0,
   otvor(id, znovu) {
-    const u = ULOHY[id]; this.L = new Lavica(u); this.id = id; this.prva = null; this.tah = null; this.oslavene = false; this.nastroj = u.zasobnik[1]?.k || u.zasobnik[1] || u.zasobnik[0] || 'r'; if (this.nastroj == 'E24') this.nastroj = 'NPN'; this.e24 = 'R1000';
+    const u = ULOHY[id]; this.L = new Lavica(u); this.id = id; this.prva = null; this.tah = null; this.oslavene = false; this.nastroj = u.navod ? null : u.zasobnik[1]?.k || u.zasobnik[1] || u.zasobnik[0] || 'r'; if (this.nastroj == 'E24') this.nastroj = 'NPN'; this.e24 = 'R1000';
     const dole = this.L.svorky().some(s => s.n > '~2'); $('bb').setAttribute('viewBox', `0 -18 672 ${dole ? 508 : 446}`); // sondy čakajú pod svorkami
     this.poz = {}; for (const k in SOND) this.poz[k] = { x: SOND[k].x, y: dole ? 474 : 412, h: null }; this.kz = dierka('t5.0'); $('lab').hidden = false; document.body.classList.add('pri-stole');
     const m = u.hlbka || u.lab || parseInt(id), zoz = u.hlbka ? MIESTNOSTI[m].hlbka : u.lab ? MIESTNOSTI[m].lab : MIESTNOSTI[m].zaklad;
-    $('nadpis').textContent = u.nazov; $('miesto').textContent = (u.hlbka ? 'Výskumný kút, miestnosť ' : u.lab ? 'Laboratórne cvičenie, miestnosť ' : 'Pracovný stôl, miestnosť ') + m;
+    $('nadpis').textContent = u.nazov; $('miesto').textContent = u.navod ? 'Tutoriál' : (u.hlbka ? 'Výskumný kút, miestnosť ' : u.lab ? 'Laboratórne cvičenie, miestnosť ' : 'Pracovný stôl, miestnosť ') + m;
     $('karty').replaceChildren(...zoz.map(z => { const b = tlac((u.hlbka || u.lab ? ULOHY[z].nazov : z) + (Hra.znak(z) ? ' ' + Hra.znak(z) : ''), () => this.otvor(z)); b.setAttribute('aria-current', z == id); b.title = ULOHY[z].nazov; return b; }));
     $('pole').hidden = !!u.scena; $('scena').hidden = !u.scena; $('pristroj').hidden = !!u.scena || u.zdroj.typ == 'ac'; $('ucivo').hidden = !u.ucivo; $('osc').hidden = $('oscobr').hidden = !u.osc; $('stol').classList.toggle('sosc', !!u.osc); $('scena').innerHTML = '';
     // vlastný prvok: keď zmizne, skončí sa aj animácia scény
@@ -63,7 +63,7 @@ const Stol = {
     dialog({ nadpis: u.nazov + ': hotovo', tvar: 'hura', html: (u.hlbka || u.lab ? '' : `<p class="hv" aria-label="${H} z 3 hviezd">${hviezdy(H)}</p><p class="male">${H == 3 ? 'Bez poškodenia a bez nápovedy.' : [L.znicene ? 'Druhú hviezdu dostaneš bez zničenej súčiastky a omylu.' : '', L.napoveda ? 'Tretiu dostaneš bez nápovedy.' : ''].join(' ')}</p>`) + `<p>${L.sprava}</p><h3>Čo si z toho odnesieš</h3><p>${u.zaver}</p>${u.zaverSvg ? u.zaverSvg() : ''}${L.odhad ? `<p><b>Tvoj odhad:</b> ${OBR_SUB(L.odhad)}. ${L.odhad == u.predpoved[1][u.predpoved[2]] ? 'Vyšiel.' : `V skutočnosti: ${OBR_SUB(u.predpoved[1][u.predpoved[2]])}.`}</p>` : ''}${dalsia ? '' : `<p><b>${Hra.odmena(m, u)}</b></p>`}`, akcie: [...(dalsia ? [{ t: 'Ďalšia: ' + ULOHY[dalsia].nazov, fn: () => this.otvor(dalsia), hlavna: 1 }] : []), { t: 'Späť do budovy', fn: () => this.zavri(), hlavna: !dalsia }, { t: 'Ostať pri stole', fn: () => {} }], zavri: false });
   },
   prekresli() {
-    const L = this.L; if (!L) return; this.stav(); if (L.u.scena) return;
+    const L = this.L; if (!L) return; this.stav(); Navod.stol(); if (L.u.scena) return;
     this.kresliPole(); $('lcd').textContent = L.displej(); $('poistka').hidden = L.poistka;
     for (const [i, m] of [['mV', 'V'], ['mA', 'mA'], ['m10', 'A']]) $(i).setAttribute('aria-pressed', L.rezim == m);
     $('vypinac').setAttribute('aria-pressed', L.on); $('vypinac').textContent = L.on ? 'Zdroj zapnutý' : 'Zapnúť zdroj';
@@ -119,7 +119,7 @@ const Stol = {
       } o += '</g>';
     }
     for (const k of ['1', '2', 'b', 'r']) if (k > '2' ? u.zdroj.typ != 'ac' : u.osc) { const q = this.poz[k], s = SOND[k]; o += `<g data-k="${k}" class="hrot"><path d="M${q.x} ${q.y}l10 -22" stroke="#8b9099" stroke-width="4"/><path d="M${q.x + 9} ${q.y - 20}l19 -42" stroke="#10141d" stroke-width="17" stroke-linecap="round"/><path d="M${q.x + 9} ${q.y - 20}l19 -42" stroke="${s.f}" stroke-width="13" stroke-linecap="round"/><text x="${q.x + 20}" y="${q.y - 38}" class="hz" style="font-size:${s.z.length > 1 ? 7 : 14}px">${s.z}</text><circle cx="${q.x + 18}" cy="${q.y - 40}" r="26" fill="transparent"/></g>`; }
-    $('bb').innerHTML = o + '<g id="hl"></g><g id="kruh" pointer-events="none"></g>'; this.kresliKruh();
+    $('bb').innerHTML = o + Navod.kruzok() + '<g id="hl"></g><g id="kruh" pointer-events="none"></g>'; this.kresliKruh();
   },
   kresliKruh() { const k = $('kruh'); if (k) k.innerHTML = this.kz && $('bb').matches(':focus-visible') ? `<circle cx="${this.kz.x}" cy="${this.kz.y}" r="11" fill="none" stroke="#a3211a" stroke-width="3.5"/>` : ''; },
   viacpol(p) { // tranzistor alebo integrovaný obvod
