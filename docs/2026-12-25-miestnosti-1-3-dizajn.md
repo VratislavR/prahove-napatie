@@ -1,4 +1,4 @@
-# Prahové napätie: dizajn miestností 1 až 3
+# Prahové napätie: spoločné pravidlá a miestnosti 1 až 3
 
 Stav: návrh na schválenie. Autor hry: Ing. Vratislav Režo, PhD.
 
@@ -6,14 +6,14 @@ Stav: návrh na schválenie. Autor hry: Ing. Vratislav Režo, PhD.
 
 Webová hra pre študentov predmetu Elektronické prvky a obvody (EPO/EPON) na FEI STU. Študent si obvod sám zapojí na nepájivom poli, odmeria ho multimetrom a pochopí, prečo sa správa tak, ako sa správa. Sprievodcom je karikatúra autora: kladie otázky, vysvetľuje učivo a reaguje na chyby.
 
-**Prvá verzia má miestnosti 1 až 3.** Zvyšných deväť je v budove vidieť ako zamknuté. Pokračuje sa až po odskúšaní so študentmi.
+**Hra má 12 miestností podľa prednášok EPO 01 až 12** a v každej aj úlohy do hĺbky. Miestnosti 4 až 12 a všetky úlohy do hĺbky opisuje [druhá časť](2026-12-25-miestnosti-4-12-a-hlbka-dizajn.md). Stavia sa po častiach, prvá obsahuje miestnosti 1 až 3.
 
 **Ciele**
 - Každá hlavná úloha sa rieši rukami: zapojiť, nastaviť, odmerať.
 - Chyba má viditeľný fyzikálny následok a vysvetlenie.
 - Študent príde na skutočné cvičenie pripravený.
 
-**Mimo prvej verzie:** účty a prehľad výsledkov pre učiteľa, súperenie viacerých hráčov, kredity a obchod, zvuk, iný jazyk než slovenčina, miestnosti 4 až 12.
+**Mimo rozsahu:** účty a prehľad výsledkov pre učiteľa, súperenie viacerých hráčov, kredity a obchod, zvuk, iný jazyk než slovenčina.
 
 **Čomu sa vyhnúť:** kvízu s obrázkami namiesto hry, trestaniu za pokusy, dlhým textom pred prvou činnosťou, nepravdivej fyzike bez priznania zjednodušenia.
 
@@ -33,7 +33,7 @@ Webová hra pre študentov predmetu Elektronické prvky a obvody (EPO/EPON) na F
 - Na začiatku si hráč vyberie študenta alebo študentku. Obe postavy sú kreslené vektorovo v štýle karikatúry.
 - Karikatúra ide za hráčom. Pri stole je vedľa poľa a mení výraz podľa situácie.
 - Otvorená je hala a miestnosť 1. Ďalšia sa otvorí po splnení všetkých hlavných úloh pri stole. Test ani cvičenie postup neblokujú.
-- Miestnosti 4 až 12 majú na dverách nápis „Pripravuje sa“.
+- Miestnosti, ktoré ešte nie sú postavené, majú na dverách nápis „Pripravuje sa“.
 - Učiteľ pridá na koniec adresy `?vsetko` a otvoria sa všetky hotové miestnosti.
 
 ## 4. Stanovištia v každej miestnosti
@@ -43,6 +43,7 @@ Webová hra pre študentov predmetu Elektronické prvky a obvody (EPO/EPON) na F
 | Stôl | hlavné úlohy | 1 až 3 hviezdy za úlohu |
 | Tabuľa | test: 5 náhodných otázok zo zásoby aspoň 15 | odznak „Test“ pri 5 z 5 |
 | Prístroje (extra) | laboratórne cvičenie | odznak „Laborant“ |
+| Výskumný kút | 2 úlohy do hĺbky, otvorí sa po splnení základu | odznak „Výskumník“ |
 
 **Hviezdy:** jedna za splnenie, druhá bez zničenej súčiastky a poistky v danom pokuse, tretia bez nápovedy. Úlohu možno opakovať, platí najlepší výsledok.
 
@@ -56,9 +57,9 @@ Webová hra pre študentov predmetu Elektronické prvky a obvody (EPO/EPON) na F
 - **Osadenie:** vybrať súčiastku, kliknúť na dve dierky. Súčiastka sa dá odobrať a otočiť. Každý krok sa dá vrátiť.
 - **Vypínač:** súčiastky sa menia len pri vypnutom zdroji, rovnako ako v laboratóriu. Pri pokuse o zmenu pod napätím hra zdroj vypne a karikatúra pripomenie prečo. Hroty multimetra sa presúvajú aj pri zapnutom zdroji.
 - **Zásobník:** úloha určuje typy a hodnoty, z každej je dosť kusov.
-- **Multimeter:** dva hroty na ťahanie, režimy V a mA. V režime V má odpor 10 MΩ, v režime mA 1 Ω. Rozsah volí sám: rozlíšenie 0,1 mV do 1 V, inak 10 mV; 1 µA do 2 mA, inak 10 µA. Pri premenlivom napätí ukáže strednú hodnotu. Nad 400 mA sa prepáli poistka, vymení sa tlačidlom.
+- **Multimeter:** dva hroty na ťahanie, režimy V a mA. V režime V má odpor 10 MΩ, v režime mA 1 Ω. Rozsah volí sám: rozlíšenie 0,1 mV do 1 V, inak 10 mV; 0,1 µA do 200 µA, 1 µA do 2 mA, inak 10 µA. Samostatný rozsah 10 A má odpor 0,01 Ω a rozlíšenie 10 mA. Pri premenlivom napätí ukáže strednú hodnotu. Nad 400 mA sa prepáli poistka, vymení sa tlačidlom.
 - **Zdroj:** podľa úlohy batéria 9 V, regulovateľný zdroj 0 až 12 V s krokom 1 V a jemným krokom 10 mV alebo striedavý zdroj. Striedavý zdroj má vlastné dve svorky, nie je spojený s koľajnicami. Vnútorný odpor je vždy 1 Ω.
-- **Osciloskop:** dva kanály proti zemi (koľajnica −), mierky V/dielik a čas/dielik, posun nuly, väzba DC/AC, dva kurzory s odčítaním rozdielu napätia a času. Periodický priebeh ukazuje ako stojaci obraz, jednorazový dej (1.2) zaznamená v reálnom čase od stlačenia tlačidla. Je len v úlohách 1.2, 1.3, 3.2, 3.3 a v cvičeniach, kde je uvedený.
+- **Osciloskop:** dva kanály proti zemi (koľajnica −), mierky V/dielik a čas/dielik, posun nuly, väzba DC/AC, dva kurzory s odčítaním rozdielu napätia a času. Periodický priebeh ukazuje ako stojaci obraz, jednorazový dej (1.2) zaznamená v reálnom čase od stlačenia tlačidla. V prvých troch miestnostiach je v úlohách 1.2, 1.3, 3.2, 3.3, v cvičeniach, kde je uvedený, a v úlohách do hĺbky s časovým priebehom.
 - **Uznanie úlohy:** nestačí správne zapojenie. Hráč musí každú požadovanú veličinu naozaj odmerať hrotmi alebo kurzorom; hra meranie zapíše do zoznamu pri stole. Prúd možno určiť aj z úbytku na známom rezistore.
 - **Medze zničenia:**
 
@@ -228,7 +229,7 @@ Aspoň 15 otázok na miestnosť. Približne tretina výpočet s náhodnými čí
 - Prístupnosť: ovládanie klávesnicou, kontrast 4,5 : 1, stav nikdy len farbou, rešpektovanie obmedzeného pohybu.
 - Do repozitára nepatria prednášky, návody, skriptá, knihy ani heslo ku kurzu.
 
-## 12. Kedy je prvá verzia hotová
+## 12. Kedy je prvá časť hotová
 
 1. Tri miestnosti sa dajú prejsť od začiatku do konca na počítači aj mobile.
 2. Všetky automatické testy prechádzajú.
