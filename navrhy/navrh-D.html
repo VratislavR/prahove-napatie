@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Návrh D: hexagónové laboratóriá</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#0e1330;color:#eef0fa;font:16px/1.4 "Bricolage Grotesque",system-ui,sans-serif}
+#map{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#top{position:fixed;left:20px;top:16px;pointer-events:none}#top b{font-size:22px;font-weight:800;display:block}
+#go{position:fixed;left:50%;bottom:28px;transform:translateX(-50%)}
+button{font:600 16px "Bricolage Grotesque",sans-serif;min-height:44px;padding:8px 14px;border:2px solid #22345f;background:#fff;color:#22345f;border-radius:8px;cursor:pointer}
+button:hover{background:#e6ebf4}button[aria-pressed=true]{background:#22345f;color:#fff}:focus-visible{outline:3px solid #e08a1e;outline-offset:2px}
+#lab{position:fixed;inset:0;background:#dfe5ea;color:#1b2130;overflow:auto;padding:16px 20px}
+[hidden]{display:none!important}
+#in{max-width:1180px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px}
+#bb{width:100%;height:auto;display:block;background:#f8f6ee;border:3px solid #1b2130;border-radius:12px;touch-action:none;user-select:none}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px;align-items:center}
+.say{background:#fff;border-radius:12px;padding:12px 14px;min-height:112px}#who{height:150px;display:block;margin:10px auto 0}
+#mm{background:#c8322b;border-radius:16px;padding:14px;margin-top:12px}#lcd{background:#c9d6b8;color:#16200f;border-radius:8px;font-size:34px;font-weight:800;text-align:right;padding:6px 12px;font-variant-numeric:tabular-nums}
+#mm .bar{margin:10px 0 0}#mm button{flex:1}
+ul{list-style:none;padding:0;margin:12px 0}li{padding:6px 0 6px 30px;position:relative}li:before{content:"";position:absolute;left:0;top:8px;width:16px;height:16px;border:3px solid #22345f;border-radius:4px}li.ok:before{background:#2f9e62}
+dialog{border:3px solid #10141d;border-radius:12px;padding:22px;max-width:600px;width:calc(100% - 32px);color:#1b2130}dialog::backdrop{background:#0e1330cc}dialog .q{display:grid;grid-template-columns:110px 1fr;gap:16px;align-items:end}dialog img{width:110px;height:120px;object-fit:contain}dialog h2{margin:0 0 6px;font-size:22px}#opt{display:grid;gap:8px;margin:14px 0}#opt button{text-align:left}
+@media(max-width:820px){#in{grid-template-columns:1fr}}
+</style></head><body>
+<dialog id="dlg"><h2 id="dh"></h2><div class="q"><img id="di" src="img/mysli.webp" alt=""><div id="dt" aria-live="polite"></div></div><div id="opt"></div><button id="dc">Zavrieť</button></dialog>
+<canvas id="map" tabindex="0" aria-label="Mapa laboratórií. Pohyb šípkami alebo WASD, vstup klávesom E."></canvas>
+<div id="top"><b>Prahové napätie</b><span id="where"></span></div><button id="go" hidden></button>
+<div id="lab" hidden><div id="in"><div>
+<div class="bar" id="tools"></div><svg id="bb" viewBox="0 0 660 372"></svg></div>
+<div><button id="back">Späť do budovy (Esc)</button><img id="who" src="img/napad.webp" alt=""><div class="say" id="say" aria-live="polite"></div>
+<div id="mm"><div id="lcd">0,00 V</div><div class="bar"><button id="mV" aria-pressed="true">V</button><button id="mA" aria-pressed="false">mA</button></div></div>
+<ul><li id="g1">LED svieti prúdom 10 až 15 mA</li><li id="g2">Odmeraný úbytok na LED</li><li id="g3">Odmeraný prúd cez LED</li></ul></div></div></div>
+<script>
+const $=i=>document.getElementById(i),N=(v,d)=>v.toLocaleString('sk-SK',{minimumFractionDigits:d,maximumFractionDigits:d});
+// ---------- simulácia: uzlová analýza + Newton, uzol '-' je zem ----------
+function solve(parts,meter){
+  const E=[{t:'V',a:'+',b:'-'},...parts.filter(p=>!p.burnt).map(p=>({...p,p}))];
+  if(meter)E.push({t:'R',a:meter.a,b:meter.b,r:meter.r,m:1});
+  const ids=[...new Set(E.flatMap(e=>[e.a,e.b]))].filter(n=>n!='-'),n=ids.length,ix=k=>ids.indexOf(k);
+  let v=Array(n).fill(0);const U=k=>k=='-'?0:v[ix(k)],vd=new Map(),IS=1.6e-19,VT=.0517;
+  const cur=(e)=>e.t=='R'?(U(e.a)-U(e.b))/e.r:e.t=='D'?IS*(Math.exp(Math.min(vd.get(e)??0,3)/VT)-1):(9-U('+'))/1;
+  for(let it=0;it<400;it++){
+    const A=ids.map((_,i)=>{const r=Array(n+1).fill(0);r[i]=1e-9;return r}),st=(a,b,g,i)=>{a=ix(a);b=ix(b);if(a>=0){A[a][a]+=g;A[a][n]-=i;if(b>=0)A[a][b]-=g}if(b>=0){A[b][b]+=g;A[b][n]+=i;if(a>=0)A[b][a]-=g}};
+    for(const e of E){if(e.t=='V')st('+','-',1,-9);else if(e.t=='R')st(e.a,e.b,1/e.r,0);else{const x=vd.get(e)??0,g=IS/VT*Math.exp(x/VT)+1e-12;st(e.a,e.b,g,IS*(Math.exp(x/VT)-1)-g*x)}}
+    for(let i=0;i<n;i++){let p=i;for(let r=i;r<n;r++)if(Math.abs(A[r][i])>Math.abs(A[p][i]))p=r;[A[i],A[p]]=[A[p],A[i]];for(let r=0;r<n;r++)if(r!=i){const f=A[r][i]/A[i][i];if(f)for(let c=i;c<=n;c++)A[r][c]-=f*A[i][c]}}
+    v=A.map((r,i)=>r[n]/r[i]);let d=0;
+    for(const e of E)if(e.t=='D'){const o=vd.get(e)??0,w=U(e.a)-U(e.b),s=w>1.4?o+Math.max(-.05,Math.min(.05,w-Math.max(o,0)))+(o<1.4?1.4-o:0):w;vd.set(e,s);d=Math.max(d,Math.abs(w-o))}
+    if(d<1e-7&&it>1)break}
+  const I=new Map();E.forEach(e=>{if(e.p)I.set(e.p,cur(e));});const m=E.find(e=>e.m);
+  return{I,m:m?cur(m):0,mv:m?U(m.a)-U(m.b):0,bat:9-U('+')}}
+// ---------- nepájivé pole ----------
+const H=[];for(let c=1;c<=25;c++){const x=30+c*24-6;H.push({x,y:28,n:'+'},{x,y:52,n:'-'});for(let r=0;r<5;r++)H.push({x,y:96+r*22,n:'t'+c},{x,y:232+r*22,n:'b'+c})}
+const TOOLS=[['w','Drôt'],['R220','220 Ω'],['R560','560 Ω'],['R1000','1 kΩ'],['D','LED'],['x','Odobrať']];
+let parts=[],tool='R560',first=null,mode='V',fuse=false,done={},probe={r:{x:560,y:350,n:null},b:{x:600,y:350,n:null}},drag=null,face='napad',msg='Rozsvieť LED tak, aby ňou tieklo 10 až 15 mA. Vyber súčiastku a klikni na dve dierky. Horné koľajnice sú +9 V a 0 V.';
+const near=(x,y,max=15)=>{let b=null,d=max;for(const h of H){const q=Math.hypot(h.x-x,h.y-y);if(q<d){d=q;b=h}}return b};
+function add(t,h1,h2){parts.push(t=='D'?{t:'D',a:h1.n,b:h2.n,h1,h2}:{t:'R',r:t=='w'?.01:+t.slice(1),a:h1.n,b:h2.n,h1,h2,w:t=='w'})}
+function meter(){return probe.r.n&&probe.b.n&&probe.r.n!=probe.b.n&&!(fuse&&mode=='A')?{a:probe.r.n,b:probe.b.n,r:mode=='V'?1e7:1}:null}
+const talk=(m,f)=>{msg=m;face=f};
+function evalAll(){
+  let s=solve(parts,meter());
+  if(mode=='A'&&Math.abs(s.m)>.4){fuse=true;talk('Prepálil si poistku multimetra! V režime mA je prístroj takmer skrat, preto ho nikdy nedávaj paralelne k zdroju či súčiastke. Prepni na V a späť, poistku vymeníme.','och');s=solve(parts,meter())}
+  for(const p of parts)if(p.t=='D'&&!p.burnt&&s.I.get(p)>.03){p.burnt=true;talk('LED zhorela, tieklo ňou '+N(s.I.get(p)*1e3,0)+' mA. Ktorá súčiastka v obvode prúd obmedzuje? Odober ju a skús to znova.','smutny');s=solve(parts,meter())}
+  const L=parts.find(p=>p.t=='D'&&!p.burnt),I=L?s.I.get(L):0,mt=meter();
+  const was={...done};
+  if(I>=.01&&I<=.015)done.g1=1;
+  if(L&&I>.002&&mt&&mode=='V'&&[mt.a,mt.b].sort()+''==[L.a,L.b].sort()+'')done.g2=1;
+  if(L&&mt&&mode=='A'&&I>.002&&Math.abs(Math.abs(s.m)-I)<1e-4)done.g3=1;
+  if(done.g3&&!was.g3)talk('Správne, multimeter je teraz v sérii a prúd tečie cez neho.','rad');
+  else if(done.g2&&!was.g2)talk('Na LED je približne 2 V. Kde sa stratilo zvyšných 7 V? Priložte hroty na rezistor.'.replace('Priložte','Prilož'),'mysli');
+  else if(done.g1&&!was.g1)talk('Svieti a prúd je v zadaní. Teraz chyť hroty multimetra a odmeraj napätie na LED.','hura');
+  else if(L&&I>.0005&&I<.01&&!was.g1)talk('Svieti slabo, tečie len '+N(I*1e3,1)+' mA. Aký odpor to zlepší?','mysli');
+  else if(L&&I>.015)talk('Svieti, ale '+N(I*1e3,1)+' mA je nad zadaním.','och');
+  else if(L&&solve(parts.map(p=>p==L?{...p,a:p.b,b:p.a}:p)).I.size&&I<1e-6&&revLit(L))talk('LED je otočená naopak. Prúd vedie len od anódy ku katóde.','nevie');
+  if(done.g1&&done.g2&&done.g3&&!(was.g1&&was.g2&&was.g3)){talk('Hotovo! Tretie laboratórium svieti a dvere k bipolárnemu tranzistoru sú otvorené.','hura');open=4}
+  draw(s,L)}
+function revLit(L){const q=parts.filter(p=>p!=L).concat({t:'D',a:L.b,b:L.a});const s=solve(q);return[...s.I.values()].pop()>5e-4}
+function draw(s){
+  let o=`<rect x="28" y="16" width="620" height="24" fill="#f3d3cf"/><rect x="28" y="40" width="620" height="24" fill="#cfdcf0"/><rect x="28" y="198" width="620" height="18" fill="#dcd8c8"/><g font-size="15" font-weight="800"><text x="8" y="33" fill="#b3261e">+</text><text x="8" y="57" fill="#22345f">−</text></g>`;
+  for(const h of H)o+=`<circle cx="${h.x}" cy="${h.y}" r="4.2" fill="#3a3f4a"/>`;
+  if(first)o+=H.filter(h=>h.n==first.n).map(h=>`<circle cx="${h.x}" cy="${h.y}" r="7" fill="none" stroke="#e08a1e" stroke-width="3"/>`).join('');
+  parts.forEach((p,i)=>{const{h1:a,h2:b}=p,mx=(a.x+b.x)/2,my=(a.y+b.y)/2,g=Math.atan2(b.y-a.y,b.x-a.x)*57.3,l=Math.hypot(b.x-a.x,b.y-a.y);
+    o+=`<g data-p="${i}">`;
+    if(p.w)o+=`<path d="M${a.x} ${a.y}Q${mx+12} ${my-14} ${b.x} ${b.y}" stroke="${['#2f7d4f','#c8322b','#3465b0','#d98a17'][i%4]}" stroke-width="7" stroke-linecap="round" fill="none"/>`;
+    else{o+=`<path d="M${a.x} ${a.y}L${b.x} ${b.y}" stroke="#7d828c" stroke-width="4"/>`;
+      if(p.t=='R')o+=`<g transform="translate(${mx} ${my}) rotate(${g})"><rect x="-22" y="-8" width="44" height="16" rx="6" fill="#d8b98a" stroke="#1b2130" stroke-width="2"/></g><text x="${mx+(Math.abs(g)>45&&Math.abs(g)<135?14:-16)}" y="${my-13}" font-size="14" font-weight="600">${p.r>999?p.r/1000+' kΩ':p.r+' Ω'}</text>`;
+      else{const I=p.burnt?0:s.I.get(p),k=Math.max(0,Math.min(1,I/.015));if(k>.03)o+=`<circle cx="${mx}" cy="${my}" r="${16+22*k}" fill="#ff5a48" opacity="${.15+.35*k}"/>`;o+=`<circle cx="${mx}" cy="${my}" r="13" fill="${p.burnt?'#4a4a4a':k>.03?'#ff4a38':'#b9635b'}" stroke="#1b2130" stroke-width="3"/><text x="${a.x-14}" y="${a.y-7}" font-size="15" font-weight="800">+</text>`}}
+    o+='</g>'});
+  for(const k of['b','r']){const q=probe[k],c=k=='r'?'#c8322b':'#1b2130';o+=`<g data-k="${k}" style="cursor:grab"><path d="M${q.x} ${q.y}l14 -30" stroke="#8b9099" stroke-width="4"/><path d="M${q.x+12} ${q.y-26}l26 -56" stroke="${c}" stroke-width="13" stroke-linecap="round"/><circle cx="${q.x+24}" cy="${q.y-52}" r="30" fill="transparent"/></g>`}
+  $('bb').innerHTML=o;
+  $('lcd').textContent=mode=='V'?N(s.mv,2)+' V':fuse?'POISTKA':N(s.m*1e3,1)+' mA';
+  $('say').textContent=msg;$('who').src=`img/${face}.webp`;for(const g of['g1','g2','g3'])$(g).className=done[g]?'ok':'';
+  $('mV').setAttribute('aria-pressed',mode=='V');$('mA').setAttribute('aria-pressed',mode=='A');[...$('tools').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.t==tool))}
+TOOLS.forEach(([t,l])=>{const b=document.createElement('button');b.textContent=l;b.dataset.t=t;b.onclick=()=>{tool=t;first=null;evalAll()};$('tools').append(b)});
+const pt=e=>{const m=$('bb').getScreenCTM().inverse();return new DOMPoint(e.clientX,e.clientY).matrixTransform(m)};
+$('bb').onpointerdown=e=>{const k=e.target.closest('[data-k]'),p=pt(e);if(k){drag={k:k.dataset.k,x:p.x-probe[k.dataset.k].x,y:p.y-probe[k.dataset.k].y};$('bb').setPointerCapture(e.pointerId);return}
+  const q=e.target.closest('[data-p]');if(tool=='x'){if(q)parts.splice(+q.dataset.p,1);return evalAll()}
+  const h=near(p.x,p.y);if(!h||parts.some(z=>z.h1==h||z.h2==h))return;if(!first){first=h;return evalAll()}
+  if(h.n==first.n){talk('Tieto dve dierky sú už spojené vnútri poľa, súčiastka by bola skratovaná. Vyber iný stĺpec.','nevie');first=null;return evalAll()}add(tool,first,h);first=null;evalAll()};
+$('bb').onpointermove=e=>{if(!drag)return;const p=pt(e),q=probe[drag.k];q.x=p.x-drag.x;q.y=p.y-drag.y;const h=near(q.x,q.y,14);q.n=h?h.n:null;evalAll()};
+$('bb').onpointerup=()=>{if(!drag)return;const q=probe[drag.k],h=near(q.x,q.y,14);if(h){q.x=h.x;q.y=h.y}drag=null;evalAll()};
+$('mV').onclick=()=>{mode='V';fuse=false;evalAll()};$('mA').onclick=()=>{mode='A';evalAll()};
+const lab=o=>{$('lab').hidden=!o;keys={};if(o){evalAll();$('back').focus()}else $('map').focus()};$('back').onclick=()=>lab(false);
+// ---------- budova z hexagónov ----------
+const NM=['Vstupná hala','Pasívne prvky','PN priechod','Diódy v obvode','Bipolárny tranzistor','MOSFET','Zapojenia s tranzistormi','Diferenčný zosilňovač','Operačné zosilňovače','Číslicové obvody','Tyristor a triak','Optoelektronika','HEMT, HBT a 555'];
+const AX=[[0,0],[1,-1],[1,0],[0,1],[-1,1],[-1,0],[0,-1],[2,-1],[2,0],[1,1],[-2,1],[-2,0],[-1,-1]],R=210,RM=AX.map(([q,r])=>({x:R*1.732*(q+r/2),y:R*1.5*r}));
+const D=[];RM.forEach((a,i)=>RM.forEach((b,j)=>{if(i<j&&Math.hypot(a.x-b.x,a.y-b.y)<R*1.8)D.push([i,j])}));
+let open=3,me={x:0,y:60},pal={x:-70,y:90,d:1,f:0,go:0},keys={},goal=null,t=0;
+const hexIn=(p,c,m)=>{const x=Math.abs(p.x-c.x),y=Math.abs(p.y-c.y),r=R-m;return x<=r*.866&&y<=r-x*.577};
+const room=p=>RM.findIndex(c=>hexIn(p,c,0));
+const free=p=>{if(RM.some((c,i)=>i<=open&&hexIn(p,c,26)&&!(i&&Math.abs(p.x-c.x)<74&&p.y>c.y-92&&p.y<c.y-22)))return true;
+  return D.some(([i,j])=>{if(j>open)return false;const a=RM[i],b=RM[j],l=Math.hypot(b.x-a.x,b.y-a.y),u=(b.x-a.x)/l,w=(b.y-a.y)/l,s=(p.x-a.x)*u+(p.y-a.y)*w,q=Math.abs((p.x-a.x)*w-(p.y-a.y)*u);return q<24&&Math.abs(s-l/2)<45})};
+const cv=$('map'),g=cv.getContext('2d'),wk=new Image();wk.src='img/chodza.webp';
+const path=(c,r)=>{g.beginPath();for(let k=0;k<6;k++){const a=Math.PI/180*(60*k-30);g.lineTo(c.x+r*Math.cos(a),c.y+r*Math.sin(a))}g.closePath()};
+const KEY={ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d',ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r'};
+addEventListener('keydown',e=>{if($('dlg').open)return;if(!$('lab').hidden){if(e.key=='Escape')lab(false);return}if(KEY[e.code]){keys[KEY[e.code]]=1;goal=null;way=[];e.preventDefault()}if(e.code=='KeyE'&&!$('go').hidden)$('go').click()});
+addEventListener('keyup',e=>{if(KEY[e.code])keys[KEY[e.code]]=0});
+let cam={x:0,y:0},z=1;cv.onpointerdown=e=>walkTo({x:(e.clientX-innerWidth/2)/z+cam.x,y:(e.clientY-innerHeight/2)/z+cam.y});
+let way=[];// cesta: BFS po mriežke 12 px, potom vyrovnanie zákrut
+function walkTo(p){const G=12,k=(a,b)=>a+','+b,s=[Math.round(me.x/G),Math.round(me.y/G)],from={[k(...s)]:null},q=[s];let best=s,bd=1/0;
+  while(q.length){const c=q.shift(),d=Math.hypot(c[0]*G-p.x,c[1]*G-p.y);if(d<bd){bd=d;best=c;if(d<G*.8)break}
+    for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const n=[c[0]+a,c[1]+b];if(!(k(...n)in from)&&free({x:n[0]*G,y:n[1]*G})){from[k(...n)]=c;q.push(n)}}}
+  const P=[];for(let c=best;c;c=from[k(...c)])P.unshift({x:c[0]*G,y:c[1]*G});
+  const see=(a,b)=>{const n=Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/4);for(let t=0;t<=n;t++)if(!free({x:a.x+(b.x-a.x)*t/n,y:a.y+(b.y-a.y)*t/n}))return false;return true};
+  way=[];let a=P[0],e=0;while(e<P.length-1){let m=P.length-1;while(m>e+1&&!see(P[e],P[m]))m--;way.push(P[m]);e=m}goal=way.shift()||null}
+const ST=[{x:0,y:-55,t:'Sadnúť k nepájivému poľu (E)',go:()=>lab(true)},{x:-104,y:52,t:'Test pri tabuli (E)',go:()=>quiz(0,0)},{x:104,y:52,t:'Extra: laboratórne cvičenie 03 (E)',go:extra}];
+let near3=null;$('go').onclick=()=>near3&&near3.go();
+const Q=[['Kremíková dióda v jednocestnom usmerňovači má na vstupe špičku 5 V. Aká je špička na výstupe?',['5,0 V','asi 4,3 V','2,5 V'],1,'Na dióde ostane asi 0,7 V, takže 5 − 0,7 = 4,3 V.'],['Prečo je úbytok na mostíkovom usmerňovači asi 1,4 V?',['Mostík má väčší odpor','Diódy sa zohrejú','Prúd vždy tečie cez dve diódy'],2,'V každej polperióde vedú dve diódy v sérii, teda 2 × 0,7 V.'],['Ako zapojíš ampérmeter, keď chceš odmerať prúd diódou?',['Do série s diódou','Paralelne k dióde','Priamo na zdroj'],0,'Rovnaký prúd musí tiecť diódou aj prístrojom. Paralelne by si spravil skrat.']];
+const dl=(t,x,i,o)=>{$('dh').textContent=t;$('dt').textContent=x;$('di').src='img/'+i+'.webp';$('opt').replaceChildren(...o);keys={};if(!$('dlg').open)$('dlg').showModal()};
+const bt=(t,c)=>{const b=document.createElement('button');b.textContent=t;b.onclick=c;return b};
+function quiz(i,ok){if(i>=Q.length)return dl('Výsledok testu',ok+' z '+Q.length+(ok==Q.length?'. Výborne, máš hviezdu za test!':'. Skús to znova, otázky budú v hotovej hre zakaždým iné.'),ok==Q.length?'hura':'rad',[]);
+  const[q,o,a,w]=Q[i];dl('Test: otázka '+(i+1)+' z '+Q.length,q,'mysli',o.map((t,k)=>bt(t,()=>dl(k==a?'Správne':'Nie celkom',w,k==a?'smiech':'smutny',[bt('Ďalej',()=>quiz(i+1,ok+(k==a)))]))))}
+function extra(){dl('Extra: cvičenie 03, usmerňovacie diódy','Nepovinné. Odmeriaš VA charakteristiku kremíkovej a Schottkyho diódy, určíš dynamický odpor a vyhladíš usmernené napätie kondenzátorom. Pripravíš sa tým na skutočné meranie. V tejto skici je len opis.','laptop',[])}
+$('dc').onclick=()=>$('dlg').close();
+function student(x,y,mv){const s=mv?Math.sin(t/5)*7:0;g.save();g.translate(x,y);g.lineWidth=4;g.strokeStyle='#10141d';g.lineJoin='round';const b=(c,f)=>{g.fillStyle=c;g.beginPath();f();g.fill();g.stroke()};
+  g.fillStyle='#0003';g.beginPath();g.ellipse(0,2,24,7,0,0,7);g.fill();b('#3b4252',()=>g.roundRect(-13+s/2,-26,11,27,4));b('#3b4252',()=>g.roundRect(2-s/2,-26,11,27,4));b('#e08a1e',()=>g.roundRect(-18,-62,36,40,11));b('#f3c39a',()=>g.arc(0,-80,20,0,7));b('#5a2e1c',()=>{g.arc(0,-84,21,Math.PI,0);g.quadraticCurveTo(8,-92,-4,-88);g.quadraticCurveTo(-14,-88,-21,-84)});g.fillStyle='#10141d';g.beginPath();g.arc(-7,-77,2.6,0,7);g.arc(7,-77,2.6,0,7);g.fill();g.restore()}
+let last=performance.now(),acc=0;function frame(){const dpr=devicePixelRatio||1;if(cv.width!=innerWidth*dpr||cv.height!=innerHeight*dpr){cv.width=innerWidth*dpr;cv.height=innerHeight*dpr}
+  const now=performance.now();acc=Math.min(acc+now-last,200);last=now;if($('lab').hidden){for(;acc>=16;acc-=16){t++;step()}paint(dpr)}requestAnimationFrame(frame)}
+function step(){let dx=(keys.r||0)-(keys.l||0),dy=(keys.d||0)-(keys.u||0);if(goal){dx=goal.x-me.x;dy=goal.y-me.y;if(Math.hypot(dx,dy)<6){goal=way.shift()||null;dx=dy=0}}
+  const l=Math.hypot(dx,dy);me.mv=0;if(l){dx*=4/l;dy*=4/l;const o={...me};if(free({x:me.x+dx,y:me.y+dy})){me.x+=dx;me.y+=dy}else if(free({x:me.x+dx,y:me.y}))me.x+=dx;else if(free({x:me.x,y:me.y+dy}))me.y+=dy;me.mv=o.x!=me.x||o.y!=me.y;if(!me.mv){goal=null;way=[]}}
+  const px=me.x-pal.x,py=me.y-pal.y,q=Math.hypot(px,py);pal.go=q>88;if(pal.go){pal.x+=px/q*4;pal.y+=py/q*4;pal.f+=.14;if(Math.abs(px)>4)pal.d=Math.sign(px)}
+  const r=room(me);$('where').textContent=r>0?`Laboratórium ${r}: ${NM[r]}`:NM[0]+'. Choď šípkami, WASD alebo klikni.';near3=r==3?ST.map(s=>[Math.hypot(me.x-RM[3].x-s.x,me.y-RM[3].y-s.y),s]).filter(s=>s[0]<92).sort((a,b)=>a[0]-b[0])[0]?.[1]:null;$('go').hidden=!near3;if(near3&&$('go').textContent!=near3.t)$('go').textContent=near3.t}
+function paint(dpr){z=Math.min(1.15,Math.max(.62,innerWidth/1150));cam.x+=(me.x-cam.x)*.1;cam.y+=(me.y-40-cam.y)*.1;
+  g.setTransform(dpr*z,0,0,dpr*z,dpr*(innerWidth/2-cam.x*z),dpr*(innerHeight/2-cam.y*z));g.clearRect(cam.x-4e3,cam.y-4e3,8e3,8e3);g.textAlign='center';
+  RM.forEach((c,i)=>{const on=i<=open,dn=i&&(i<3||(i==3&&open>3));path(c,R-6);g.fillStyle=on?(dn||!i?'#ffe2a0':'#aeb9dc'):'#1b2247';g.fill();g.lineWidth=12;g.strokeStyle=on?'#4a5590':'#2a3363';g.stroke()});
+  D.forEach(([i,j])=>{const a=RM[i],b=RM[j],on=j<=open;g.save();g.translate((a.x+b.x)/2,(a.y+b.y)/2);g.rotate(Math.atan2(b.y-a.y,b.x-a.x));g.fillStyle=on?'#e6c680':'#3a4478';g.fillRect(-17,-30,34,60);if(!on){g.fillStyle='#c8322b';g.fillRect(-4,-30,8,60)}g.restore()});
+  RM.forEach((c,i)=>{const on=i<=open;g.fillStyle=on?'#1b2130':'#9aa5d8';g.font='800 21px "Bricolage Grotesque",sans-serif';g.fillText(i?i+'. '+NM[i]:NM[0],c.x,c.y+(i?-108:-70),R*1.35);if(i)bench(c,i,on)});
+  const items=[[me.y,()=>student(me.x,me.y,me.mv)],[pal.y,()=>{if(!wk.complete)return;const f=pal.go?Math.floor(pal.f)%5:4;g.save();g.translate(pal.x,pal.y);g.scale(pal.d,1);g.drawImage(wk,f*110,0,110,180,-40,-126,80,131);g.restore()}]].sort((a,b)=>a[0]-b[0]);items.forEach(i=>i[1]())}
+function bench(c,i,on){g.save();g.translate(c.x,c.y-55);g.lineWidth=4;g.strokeStyle='#10141d';g.globalAlpha=on?1:.35;const b=(x,y,w,h,f,r=4)=>{g.beginPath();g.roundRect(x,y,w,h,r);g.fillStyle=f;g.fill();g.stroke()};
+  b(-68,-24,136,50,'#b98a5a');b(-60,-14,58,26,'#f8f6ee');b(10,-36,46,34,'#3b4252');g.strokeStyle='#8ee6b0';g.lineWidth=3;g.beginPath();for(let x=0;x<=34;x++)g.lineTo(16+x,-19+(i%3==0?-Math.abs(Math.sin(x/5.5)):i%3==1?Math.sin(x/5.5):Math.sign(Math.sin(x/5.5)))*8);g.stroke();
+  g.strokeStyle='#10141d';g.lineWidth=4;b(-138,72,64,44,'#24513f');g.fillStyle='#f2f7ea';g.font='800 24px "Bricolage Grotesque",sans-serif';g.fillText('?',-106,102);
+  g.strokeStyle='#10141d';g.lineWidth=4;b(74,72,62,44,'#8b93a8');b(82,80,28,18,'#c9d6b8',2);g.beginPath();g.arc(122,89,6,0,7);g.fillStyle='#c8322b';g.fill();g.stroke();g.restore()}
+frame();$('map').focus();
+</script></body></html>
