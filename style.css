@@ -27,7 +27,7 @@ h1,h2,h3,p{margin:0}
 #navod{background:var(--svetlo);color:var(--cierna);border:3px solid var(--oranz);border-radius:12px;padding:10px 14px;display:grid;gap:6px;justify-items:start;pointer-events:auto}
 #hud>#navod{order:3;width:min(430px,100%);margin-right:max(0px,100% - 430px);background:var(--svetlo)}
 /* pri stole je to bublina vedľa miesta, na ktoré treba kliknúť */
-#lab>#navod{position:fixed;z-index:5;width:min(350px,calc(100vw - 16px));box-shadow:0 8px 30px #0e133066}
+#lab>#navod{position:fixed;z-index:5;width:min(350px,calc(100vw - 16px));box-shadow:0 4px 12px #0006}
 #navod{grid-template-columns:62px minmax(0,1fr);gap:4px 12px;align-items:start}
 #navod>*{grid-column:2}#navodobr{grid-area:1/1/4/2;width:62px;height:96px;object-fit:contain}
 #navodkrok{font-size:14px;font-weight:600}
