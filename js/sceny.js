@@ -47,7 +47,7 @@ const SCENY = {
     el.innerHTML = '<div class="obraz"></div><label class="siroke">Trimer sondy: <output></output><input type="range" min="0.5" max="10" step="0.05" value="6"></label><p>Sonda: 9 MΩ a trimer paralelne. Vstup osciloskopu: 1 MΩ a 20 pF paralelne.</p>';
     const r = el.querySelector('input'), kresli = () => {
       const k = C / (C + 20), tau = .9 * (C + 20), P = 250; // µs
-      el.querySelector('.obraz').innerHTML = OBR.graf([t => { const n = Math.floor(t / P); return (n % 2 ? -1 : 1) * (.1 + 2 * (k - .1) * Math.exp(-(t - n * P) / tau)) * 10; }, t => Math.floor(t / P) % 2 ? -1 : 1], { x: [0, 1000], y: [-5, 5], osi: ['t (µs)', 'U (V)'], popis: ['obraz', 'skutočnosť'], mriezka: 1 });
+      el.querySelector('.obraz').innerHTML = OBR.graf([t => { const n = Math.floor(t / P); return (n % 2 ? -1 : 1) * (.1 + 2 * (k - .1) * Math.exp(-(t - n * P) / tau)) * 10; }, t => Math.floor(t / P) % 2 ? -1 : 1], { x: [0, 1000], y: [-5, 5], osi: ['t (µs)', 'u (V)'], popis: ['obraz', 'skutočnosť'] });
       el.querySelector('output').textContent = cis(C, 2) + ' pF';
     };
     r.oninput = () => { C = +r.value; kresli(); };

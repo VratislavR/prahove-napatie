@@ -6,7 +6,7 @@ Vzdelávacia hra k predmetu Elektronické prvky a obvody (EPO/EPON). Hráč chod
 
 ## Spustenie
 
-Otvor `index.html` v prehliadači. Nič netreba inštalovať. Písmo sa načíta z Google Fonts, bez internetu sa použije systémové.
+Otvor `index.html` v prehliadači (Edge, Chrome, Firefox), priečinky `js` a `img` musia ostať vedľa neho. Nič netreba inštalovať. Písmo sa načíta z Google Fonts, bez internetu sa použije systémové.
 
 Pre učiteľa: `index.html?vsetko` otvorí všetky hotové miestnosti.
 

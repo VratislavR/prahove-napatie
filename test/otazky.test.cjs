@@ -7,3 +7,11 @@ test('test má päť rôznych otázok a správna odpoveď je medzi možnosťami'
 test('každá úloha má úvod, nápovedy, záver a základné aj učivo', () => {
   for (const u of Object.values(ULOHY)) { assert.ok(u.uvod && u.zaver && u.ciele.length, u.id); assert.equal(u.napoveda.length, 3, u.id); if (!u.lab && !u.hlbka) { assert.ok(u.ucivo.html); globalThis.OBR = OBR; assert.doesNotMatch(u.ucivo.svg(), /NaN|undefined/, u.id); } if (u.hlbka) assert.equal(u.predpoved[1].length, 3); }
 });
+test('každý graf má na oboch osiach veličinu s jednotkou a aspoň tri dieliky s číslami', () => {
+  const svg = [...[1, 2, 3].flatMap(m => OTAZKY[m].map(f => f(Math.random).svg)), ...Object.values(ULOHY).flatMap(u => [u.ucivo?.svg(), u.zaverSvg?.()])].filter(x => x?.includes('aria-label="Graf'));
+  assert.ok(svg.length > 15);
+  for (const g of svg) {
+    const [, x, y] = /Vodorovná os: (.*?), zvislá os: (.*?)"/.exec(g); for (const o of [x, y]) assert.match(o, /\(.+\)|v násobkoch/, o);
+    for (const k of ['middle', 'end']) assert.ok((g.match(new RegExp('text-anchor="' + k + '">−?[\\d ,\\u00a0]+</text>', 'g')) || []).length >= 3, x + ' / ' + y);
+  }
+});

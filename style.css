@@ -74,7 +74,7 @@ input[type=range]{width:100%;min-height:32px;accent-color:var(--oranz);display:b
 #vach{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:14px;align-items:start}
 #vach table,.post{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
 #vach th,#vach td,.post th,.post td{border-bottom:1px solid #a9b2c1;padding:5px 6px;text-align:left}
-.obr{width:100%;max-width:420px;height:auto;display:block;font-family:inherit}
+.obr{width:100%;max-width:460px;height:auto;display:block;font-family:inherit}
 #volby,#protokol{margin-top:14px;background:var(--papier);border-radius:10px;padding:14px}
 #protokol{display:grid;gap:10px;justify-items:start}
 #protokol label{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;justify-content:space-between;width:100%;max-width:560px}
