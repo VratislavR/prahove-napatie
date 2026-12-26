@@ -19,9 +19,9 @@ const Hra = {
   },
   spatDoBudovy() { Budova.kl = {}; Budova.kk = null; $('mapa').focus(); },
   testStart(m) {
-    if (!this.stav.videne.test) { this.stav.videne.test = 1; this.uloz(); return dialog({ nadpis: 'Test pri tabuli', html: '<p>Dostaneš päť otázok a pri každej vyberieš jednu odpoveď. Po každej ti vysvetlím, prečo je to tak.</p><p>Odznak získaš za päť správnych. Test môžeš opakovať, otázky budú vždy iné.</p>', tvar: 'rad', akcie: [{ t: 'Začať test', fn: () => this.testStart(m), hlavna: 1 }] }); }
+    if (!this.stav.videne.test) { this.stav.videne.test = 1; this.uloz(); return dialog({ nadpis: 'Test pri tabuli', html: '<p>Dostaneš päť otázok a pri každej vyberieš jednu odpoveď. Po každej ti vysvetlím, prečo je to tak.</p><p>Odznak získaš aspoň za štyri správne. Test môžeš opakovať, otázky budú vždy iné.</p>', tvar: 'rad', akcie: [{ t: 'Začať test', fn: () => this.testStart(m), hlavna: 1 }] }); }
     const o = test(m); let ok = 0; const dalej = i => {
-    if (i == o.length) { const vs = ok == o.length; if (vs) { this.stav.test[m] = 1; this.uloz(); } return dialog({ nadpis: `Výsledok: ${ok} z ${o.length}`, html: `<p>${vs ? 'Výborne! Získavaš odznak Test za túto miestnosť.' : 'Odznak dostaneš za päť správnych odpovedí. Otázky budú nabudúce iné.'}</p>`, tvar: vs ? 'hura' : 'rad', akcie: vs ? [] : [{ t: 'Skúsiť znova', fn: () => this.testStart(m), hlavna: 1 }] }); }
+    if (i == o.length) { const vs = ok >= NA_ODZNAK; if (vs) { this.stav.test[m] = 1; this.uloz(); } return dialog({ nadpis: `Výsledok: ${ok} z ${o.length}`, html: `<p>${vs ? 'Výborne! Získavaš odznak Test za túto miestnosť.' : 'Odznak dostaneš aspoň za štyri správne odpovede. Otázky budú nabudúce iné.'}</p>`, tvar: vs ? 'hura' : 'rad', akcie: vs ? [] : [{ t: 'Skúsiť znova', fn: () => this.testStart(m), hlavna: 1 }] }); }
     const q = o[i]; dialog({ nadpis: `Otázka ${i + 1} z ${o.length}`, html: (q.svg || '') + `<p>${q.q}</p>`, tvar: 'mysli', akcie: q.o.map(x => ({ t: x, fn: () => { const d = x == q.spravna; ok += d; dialog({ nadpis: d ? 'Správne' : 'Nesprávne', html: `<p>${d ? '' : `Správna odpoveď: <b>${q.spravna}</b>.<br>`}${q.w}</p>${d ? '' : `<p>${q.l}</p>`}`, tvar: d ? 'smiech' : 'smutny', akcie: [{ t: i + 1 < o.length ? 'Ďalšia otázka' : 'Výsledok', fn: () => dalej(i + 1), hlavna: 1 }], zavri: false }); } })) });
   }; dalej(0); },
   postup() {

@@ -84,4 +84,5 @@ const OTAZKY = [null, [
 ]];
 function miesaj(a, r) { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1));[a[i], a[j]] = [a[j], a[i]]; } return a; }
 // Päť náhodných otázok s premiešanými odpoveďami
+const NA_ODZNAK = 4; // koľko z piatich odpovedí stačí na odznak Test
 const test = (m, r = Math.random) => miesaj(OTAZKY[m], r).slice(0, 5).map(f => { const o = f(r), s = o.o[0]; return { ...o, spravna: s, o: miesaj(o.o, r) }; });

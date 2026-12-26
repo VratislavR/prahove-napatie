@@ -41,7 +41,7 @@ Webová hra pre študentov predmetu Elektronické prvky a obvody (EPO/EPON) na F
 | Stanovište | Obsah | Odmena |
 |---|---|---|
 | Stôl | hlavné úlohy | 1 až 3 hviezdy za úlohu |
-| Tabuľa | test: 5 náhodných otázok zo zásoby aspoň 15 | odznak „Test“ pri 5 z 5 |
+| Tabuľa | test: 5 náhodných otázok zo zásoby aspoň 15 | odznak „Test“ aspoň pri 4 z 5 |
 | Prístroje (extra) | laboratórne cvičenie | odznak „Laborant“ |
 | Výskumný kút | 2 úlohy do hĺbky, otvorí sa po splnení základu | odznak „Výskumník“ |
 
