@@ -37,6 +37,8 @@ Testy hrajú všetky úlohy pri stole ako študent a overujú hodnoty z dizajnu.
 - [Spoločné pravidlá a miestnosti 1 až 3](docs/2026-12-25-miestnosti-1-3-dizajn.md)
 - [Miestnosti 4 až 12 a úlohy do hĺbky](docs/2026-12-25-miestnosti-4-12-a-hlbka-dizajn.md)
 - [Opravy k podkladom](docs/chyby-v-podkladoch.md)
+- [Kontrola vyváženia a výkonu](docs/2026-12-26-kontrola-hry.md)
+- [Hárok na skúšku so študentmi](docs/skuska-so-studentmi.md)
 - `navrhy/`: pôvodné skice
 
 © 2026 Ing. Vratislav Režo, PhD. Všetky práva vyhradené.
