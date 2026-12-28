@@ -24,14 +24,6 @@ Celá úloha sa zmestí na jednu obrazovku bez skrolovania. Na počítači sa z�
 
 Hudba nie je nahrávka, tóny počíta prehliadač (`js/hudba.js`) a melódiu vyberá 16-bitový posuvný register so spätnou väzbou. Vypína sa tlačidlom **Hudba**, voľba sa zapamätá.
 
-## Mapy Slovenska
-
-Tlačidlo **Mapy Slovenska** otvorí tri stránky. Všetky dáta sú v repozitári, fungujú aj bez internetu.
-
-- `mapa.html`, podzemná voda: 34 máp z Geochemického atlasu Slovenska (tvrdosť, mineralizácia, dusičnany, kovy a ďalšie), hľadanie obce a rozbor najbližšej zo 16 359 vzoriek. Údaje sú © ŠGÚDŠ, [pôvod a úpravy](docs/mapa-vody-zdroje.md).
-- `mapa-kriminalita.html`: päť máp ministerstva vnútra za rok 2025 a počty podľa krajov.
-- `mapa-poruchy.html`: neplánované prerušenia elektriny podľa distribučiek 2020 až 2025 a miesta, ktoré distribučky označili za najporuchovejšie. [Pôvod oboch máp](docs/mapy-kriminalita-poruchy-zdroje.md).
-
 ## Testy
 
 ```
