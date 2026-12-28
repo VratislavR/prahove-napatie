@@ -1,0 +1,36 @@
+/* Spoločný vzhľad stránok s mapami */
+body{overflow:auto;padding:14px 18px}
+a{color:var(--svetlo)}
+header{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;justify-content:space-between;margin-bottom:12px}
+h1{font-size:24px;line-height:1.1}
+.ovl{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end;margin-bottom:12px}
+.ovl label{display:grid;gap:4px;font-weight:600}
+.ovl select,.ovl input{max-width:calc(100vw - 36px);width:330px}
+#telo{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px;align-items:start}
+.papier{background:var(--papier);color:var(--cierna);border-radius:12px;padding:12px 14px}
+.papier a{color:var(--navy)}
+#ram{overflow:auto;max-height:78vh;padding:0}
+#vody{display:block;width:100%;cursor:crosshair}
+#vody text,#siet text{font:600 17px "Bricolage Grotesque",system-ui,sans-serif;fill:var(--cierna);stroke:#fff;stroke-width:4px;paint-order:stroke;text-anchor:middle;pointer-events:none}
+#legenda{list-style:none;margin:6px 0 0;padding:0;columns:2;font-size:14px}
+#legenda li{display:flex;align-items:center;gap:7px;break-inside:avoid}
+#legenda img{width:20px;height:20px}
+.bok{display:grid;gap:14px}
+h2{font-size:18px}
+#rozbor table{width:100%;border-collapse:collapse;font-size:15px}
+#rozbor th{text-align:left;font-weight:400}
+#rozbor td{text-align:right;font-weight:600;white-space:nowrap}
+#rozbor tr{border-top:1px solid #10141d22}
+#rozbor summary{cursor:pointer;font-weight:600;padding:10px 0}
+#pozn{margin-top:14px;font-size:15px}
+@media(max-width:900px){#telo{grid-template-columns:minmax(0,1fr)}}
+header nav{display:flex;flex-wrap:wrap;gap:6px 18px}
+header [aria-current]{color:#fff;font-weight:600;text-decoration:none}
+.udaje{display:table;width:100%;border-collapse:collapse;font-size:15px;margin-top:6px}
+.udaje th{text-align:left;font-weight:400;padding:4px 6px 4px 0}
+.udaje td{text-align:right;font-weight:600;padding:4px 0 4px 6px}
+.udaje tr+tr{border-top:1px solid #10141d22}
+.papier p{margin:6px 0}
+#siet,#obraz{display:block;width:100%}
+#siet .velky{font-size:34px;font-weight:800;stroke-width:7px}
+@media(max-width:700px){#siet,#obraz,#vody{min-width:760px}}

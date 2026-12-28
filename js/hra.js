@@ -41,5 +41,5 @@ function zmestiDialog() { const d = $('dlg'), t = d.children[1]; t.style.zoom = 
 addEventListener('resize', () => $('dlg').open && zmestiDialog());
 $('dlg').addEventListener('cancel', e => { if (!$('dakcie').lastChild || $('dakcie').lastChild.textContent != 'Zavrieť') e.preventDefault(); });
 addEventListener('keydown', e => { if (e.key == 'Escape' && !$('dlg').open && !$('sprievod').open && !$('lab').hidden && !e.defaultPrevented) { if (Stol.prva) { Stol.prva = null; Stol.prekresli(); } else if (Stol.L.hotovo || Stol.L.P.every(p => p.pevne)) Stol.zavri(); } });
-$('bpostup').onclick = () => Hra.postup(); $('bpresnost').onclick = () => Hra.presnost(); $('bnavod').onclick = () => { Hra.stav.videne = {}; Hra.uloz(); Navod.spusti(); }; $('navodvon').onclick = () => Navod.preskoc();
+$('bpostup').onclick = () => Hra.postup(); $('bpresnost').onclick = () => Hra.presnost(); $('bmapy').onclick = () => { location.href = 'mapa.html'; }; $('bnavod').onclick = () => { Hra.stav.videne = {}; Hra.uloz(); Navod.spusti(); }; $('navodvon').onclick = () => Navod.preskoc();
 Hra.nacitaj(); Hudba.priprav(); Budova.spusti(); Hra.stav.postava ? $('mapa').focus() : Hra.vyber();

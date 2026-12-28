@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mapa porúch elektriny – Prahové napätie</title>
+<meta name="description" content="Neplánované prerušenia elektriny podľa distribučných spoločností a miesta s najväčším počtom porúch.">
+<link rel="icon" href="favicon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="mapy.css">
+</head>
+<body>
+<header><h1>Mapa porúch elektriny</h1><nav aria-label="Mapy"><a href="mapa.html">Podzemná voda</a><a href="mapa-kriminalita.html">Kriminalita</a><a href="mapa-poruchy.html" aria-current="page">Poruchy elektriny</a><a href="index.html">Späť do hry</a></nav></header>
+<div class="ovl"><label>Čo má mapa ukázať<select id="vyber"><option value="saidi">Minúty bez elektriny za rok</option><option value="saifi">Počet výpadkov za rok</option></select></label><label>Rok<select id="rok"></select></label></div>
+<div id="telo">
+  <div id="ram" class="papier" tabindex="0" role="region" aria-label="Mapa, dá sa posúvať šípkami"><svg id="siet" viewBox="0 0 1732 832" role="img" aria-label="Mapa troch distribučných území, hodnoty sú v tabuľke"></svg></div>
+  <div class="bok">
+    <section class="papier" aria-live="polite"><h2 id="lnadpis"></h2><table class="udaje" id="tab"></table></section>
+    <section class="papier"><h2>Najporuchovejšie miesta 2025</h2><div id="miesta"></div></section>
+  </div>
+</div>
+<section class="papier" id="pozn">
+  <p><b>Čo mapa vie a čo nie.</b> Farba platí pre celé územie distribučky, nie pre jednotlivé okresy. Poruchy po okresoch distribučky nezverejňujú. Body sú miesta, ktoré označili samy, každá podľa iného kritéria, preto sa medzi sebou nedajú porovnať.</p>
+  <p>Čísla sú priemer na jedno odberné miesto a počítajú len neplánované prerušenia (SAIDI<sub>N</sub> a SAIFI<sub>N</sub>). Hranice území sú približné, vedené po hraniciach okresov.</p>
+  <p>Aktuálne poruchy: <span id="odkazy"></span>.</p>
+  <p>Zdroje: ÚRSO, Správy o plnení štandardov kvality za roky <a href="https://www.urso.gov.sk/data/att/cd0/4595.b2942e.pdf">2024</a> a <a href="https://www.urso.gov.sk/data/att/ca1/5554.1a8bd7.pdf">2025</a>. Najporuchovejšie miesta: vyjadrenia distribučiek pre <a href="https://tnlive.sk/domace/clanok/1055844-kde-na-slovensku-najcastejsie-vypadava-elektrina-distribucky-nam-odhalili-zaujimave-data">tnlive.sk</a>, 11. 10. 2026. Hranice okresov © ŠGÚDŠ.</p>
+</section>
+<script src="js/poruchy.js"></script>
+<script>
+const $ = id => document.getElementById(id), cislo = (x, n) => x.toLocaleString('sk', { minimumFractionDigits: n, maximumFractionDigits: n });
+const UKAZ = { saidi: { n: 'Minúty bez elektriny na odberné miesto', j: 'min', d: 0, od: 40, po: 105 }, saifi: { n: 'Počet výpadkov na odberné miesto', j: '×', d: 2, od: .8, po: 2.2 } };
+const farba = (v, u) => { const t = (v - u.od) / (u.po - u.od), m = (a, b) => Math.round(a + (b - a) * t); return `rgb(${m(255, 200)},${m(232, 88)},${m(184, 48)})`; }; // rovnaká stupnica pre všetky roky
+const kresli = () => {
+  const k = $('vyber').value, u = UKAZ[k], i = $('rok').selectedIndex; $('lnadpis').textContent = `${u.n}, ${ROKY[i]}`;
+  $('siet').innerHTML = PORUCHY.map(p => `<path d="${p.d}" fill="${farba(p[k][i], u)}" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>`).join('') + PORUCHY.map(p => p.mesta.map(([n, x, y]) => `<circle cx="${x}" cy="${y}" r="9" fill="#10141d" stroke="#fff" stroke-width="3"/><text x="${x}" y="${y + (n == 'Krompachy' ? 30 : -17)}">${n}</text>`).join('') + `<text class="velky" x="${p.stred[0]}" y="${p.stred[1]}">${p.z}: ${cislo(p[k][i], u.d)} ${u.j}</text>`).join('');
+  $('tab').innerHTML = [...PORUCHY].sort((a, b) => b[k][i] - a[k][i]).map(p => `<tr><th scope="row">${p.n}</th><td>${cislo(p[k][i], u.d)} ${u.j}</td></tr>`).join('');
+};
+$('rok').append(...ROKY.map(r => new Option(r))); $('rok').selectedIndex = ROKY.length - 1; $('vyber').onchange = $('rok').onchange = kresli;
+$('miesta').innerHTML = PORUCHY.map(p => `<p><b>${p.z}</b> (${p.typ}): ${p.mesta.map(m => m[0]).join(', ')}. Jeden výpadok zasiahol priemerne ${p.om} odberných miest.</p>`).join('');
+$('odkazy').innerHTML = PORUCHY.map(p => `<a href="${p.url}">${p.z}</a>`).join(', '); kresli();
+</script>
+</body>
+</html>
